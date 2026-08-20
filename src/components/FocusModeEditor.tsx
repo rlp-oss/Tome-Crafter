@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Book, Chapter } from "../types";
+import { ReadabilityBadge } from "./ReadabilityBadge";
 
 interface FocusModeEditorProps {
   book: Book;
@@ -474,15 +475,22 @@ export const FocusModeEditor: React.FC<FocusModeEditorProps> = ({
 
       {/* Subtle Floating Bottom Status Indicator */}
       <footer
-        className={`px-4 sm:px-8 py-2 border-t ${themeStyles.border} ${themeStyles.toolbarBg} flex items-center justify-between text-[11px] ${themeStyles.subheading} shrink-0`}
+        className={`px-4 sm:px-8 py-2 border-t ${themeStyles.border} ${themeStyles.toolbarBg} flex flex-wrap items-center justify-between gap-2 text-[11px] ${themeStyles.subheading} shrink-0`}
       >
-        <div className="flex items-center space-x-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
-          <span>Autosaving</span>
-          <span>•</span>
-          <span className="font-mono">{words.toLocaleString()} words</span>
-          <span>•</span>
-          <span className="font-mono">{content.length.toLocaleString()} chars</span>
+        <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
+            <span>Autosaving</span>
+            <span>•</span>
+            <span className="font-mono">{words.toLocaleString()} words</span>
+            <span>•</span>
+            <span className="font-mono">{content.length.toLocaleString()} chars</span>
+          </div>
+
+          <div className="hidden sm:block h-3.5 w-px bg-stone-700/50" />
+
+          {/* Real-time Flesch-Kincaid Indicator */}
+          <ReadabilityBadge content={content} showCompact />
         </div>
 
         <div className="flex items-center space-x-3">

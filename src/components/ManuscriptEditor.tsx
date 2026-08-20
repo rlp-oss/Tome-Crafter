@@ -27,6 +27,7 @@ import {
 import { Book, Chapter, ChapterIllustration, CritiqueResult } from "../types";
 import { apiService } from "../services/api";
 import { FocusModeEditor } from "./FocusModeEditor";
+import { ReadabilityBadge } from "./ReadabilityBadge";
 
 interface ManuscriptEditorProps {
   book: Book;
@@ -635,11 +636,18 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
 
           {/* Bottom Manuscript Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-stone-400 pt-2">
-            <div className="flex items-center space-x-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
-              <span>Autosaved locally</span>
-              <span>•</span>
-              <span>{content.length} characters</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center space-x-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+                <span>Autosaved locally</span>
+                <span>•</span>
+                <span>{content.length.toLocaleString()} characters</span>
+              </div>
+
+              <div className="hidden sm:block h-3.5 w-px bg-stone-800" />
+
+              {/* Real-time Flesch-Kincaid Readability Indicator */}
+              <ReadabilityBadge content={content} />
             </div>
 
             <div className="flex items-center space-x-2">
