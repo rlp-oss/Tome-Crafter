@@ -18,9 +18,13 @@ import {
   FileText,
   Loader2,
   ChevronRight,
+  Globe,
+  Bookmark,
+  Search,
 } from "lucide-react";
-import { Book, Chapter } from "../types";
+import { Book, Chapter, IdeaOutline, FootnoteReference } from "../types";
 import { apiService } from "../services/api";
+import { BuildIdeaBox } from "./BuildIdeaBox";
 
 interface ChapterBuilderProps {
   book: Book;
@@ -35,6 +39,7 @@ export const ChapterBuilder: React.FC<ChapterBuilderProps> = ({
 }) => {
   const [isGeneratingOutline, setIsGeneratingOutline] = useState(false);
   const [showOutlineModal, setShowOutlineModal] = useState(false);
+  const [showBuildIdeaModal, setShowBuildIdeaModal] = useState(false);
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
 
   // Outline modal inputs
@@ -59,6 +64,46 @@ export const ChapterBuilder: React.FC<ChapterBuilderProps> = ({
     }
     actsMap[actName].push(ch);
   });
+
+  const handleApplyIdeaOutline = (outline: IdeaOutline, replaceExisting: boolean) => {
+    const newChapters: Chapter[] = [];
+    let chapterIndex = replaceExisting ? 1 : book.chapters.length + 1;
+
+    outline.acts.forEach((act) => {
+      act.chapters.forEach((ch) => {
+        newChapters.push({
+          id: `ch-idea-${Date.now()}-${chapterIndex}`,
+          number: chapterIndex,
+          act: act.actName,
+          title: ch.title || `Chapter ${chapterIndex}`,
+          summary: ch.summary || "",
+          goal: ch.goal || "",
+          conflict: ch.conflict || "",
+          cliffhanger: ch.cliffhanger || "",
+          pov: ch.pov || "Protagonist",
+          setting: ch.setting || "Setting",
+          targetWords: ch.targetWords || Math.round(targetWords / 10),
+          wordCount: 0,
+          content: "",
+          status: "draft",
+          illustrations: [],
+          footnotes: ch.footnotes || [],
+        });
+        chapterIndex++;
+      });
+    });
+
+    const finalChapters = replaceExisting ? newChapters : [...book.chapters, ...newChapters];
+
+    onUpdateBook({
+      ...book,
+      premise: outline.expandedPremise || outline.logline || book.premise,
+      chapters: finalChapters,
+      updatedAt: new Date().toISOString(),
+    });
+
+    setShowBuildIdeaModal(false);
+  };
 
   const handleAddChapter = () => {
     const nextNumber = book.chapters.length + 1;
@@ -214,23 +259,65 @@ export const ChapterBuilder: React.FC<ChapterBuilderProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3 flex-wrap gap-y-2">
+          <button
+            onClick={() => setShowBuildIdeaModal(true)}
+            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-stone-950 font-bold text-sm transition-all shadow-lg shadow-amber-500/20 cursor-pointer group"
+          >
+            <Sparkles className="w-4 h-4 text-stone-950 transition-transform group-hover:rotate-12" />
+            <span>Build Upon My Idea</span>
+            <span className="px-1.5 py-0.5 rounded bg-stone-950/20 text-stone-950 text-[10px] font-mono ml-1 uppercase">
+              Google Verified
+            </span>
+          </button>
+
           <button
             onClick={() => setShowOutlineModal(true)}
-            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-medium text-sm transition-all shadow-lg shadow-amber-900/20"
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 text-xs font-medium transition-all"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>Generate Full AI Outline</span>
+            <FileText className="w-3.5 h-3.5 text-amber-400" />
+            <span>Quick Outline</span>
           </button>
 
           <button
             onClick={handleAddChapter}
-            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 text-sm font-medium transition-colors"
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 text-xs font-medium transition-colors"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5 text-amber-400" />
             <span>Add Chapter</span>
           </button>
         </div>
+      </div>
+
+      {/* Idea Expansion Hero Banner */}
+      <div className="mb-8 p-5 rounded-2xl bg-gradient-to-r from-stone-900 via-stone-900/90 to-amber-950/30 border border-amber-500/30 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start space-x-3.5">
+          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 shrink-0 mt-0.5">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center space-x-2">
+              <h3 className="font-serif font-bold text-stone-100 text-base">
+                Have an unformed plot spark or raw author idea?
+              </h3>
+              <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-mono">
+                <Globe className="w-3 h-3" />
+                <span>Search & Footnotes</span>
+              </span>
+            </div>
+            <p className="text-xs text-stone-300 mt-1 max-w-2xl leading-relaxed">
+              Launch the <strong>Idea Builder</strong> to formulate an editable 3-act outline, break it down into chapters, ground it in verified historical/scientific facts via Google Search, and auto-attach citation footnotes.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setShowBuildIdeaModal(true)}
+          className="shrink-0 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs flex items-center space-x-2 transition-all cursor-pointer shadow-md"
+        >
+          <span>Open Idea Builder Box</span>
+          <ChevronRight className="w-4 h-4" />
+        </button>
       </div>
 
       {/* Metrics Cards */}
@@ -363,6 +450,13 @@ export const ChapterBuilder: React.FC<ChapterBuilderProps> = ({
                             <span className="flex items-center space-x-1 bg-stone-800/80 px-2 py-0.5 rounded-md border border-stone-700/50 truncate max-w-xs">
                               <Flame className="w-3 h-3 text-rose-400 shrink-0" />
                               <span className="truncate">Hook: {ch.cliffhanger}</span>
+                            </span>
+                          )}
+
+                          {ch.footnotes && ch.footnotes.length > 0 && (
+                            <span className="flex items-center space-x-1 bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded-md border border-amber-500/30 text-[10px] font-mono">
+                              <Bookmark className="w-3 h-3 text-amber-400" />
+                              <span>{ch.footnotes.length} Footnote{ch.footnotes.length > 1 ? "s" : ""}</span>
                             </span>
                           )}
                         </div>
@@ -718,6 +812,93 @@ export const ChapterBuilder: React.FC<ChapterBuilderProps> = ({
                   </select>
                 </div>
               </div>
+
+              {/* Footnotes & Citations Section in Chapter Modal */}
+              <div className="border-t border-stone-800 pt-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-stone-300 flex items-center space-x-1.5">
+                    <Bookmark className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Chapter Footnotes & Grounded References</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextNum = (editingChapter.footnotes?.length || 0) + 1;
+                      const newFn: FootnoteReference = {
+                        id: `fn-${Date.now()}`,
+                        number: nextNum,
+                        marker: `[^${nextNum}]`,
+                        title: "New Reference",
+                        sourceName: "Historical / Scientific Source",
+                        description: "Add citation notes...",
+                        verifiedWithGoogle: false,
+                        chapterNumber: editingChapter.number,
+                      };
+                      setEditingChapter({
+                        ...editingChapter,
+                        footnotes: [...(editingChapter.footnotes || []), newFn],
+                      });
+                    }}
+                    className="text-xs text-amber-400 hover:text-amber-300 flex items-center space-x-1"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Footnote</span>
+                  </button>
+                </div>
+
+                {editingChapter.footnotes && editingChapter.footnotes.length > 0 ? (
+                  <div className="space-y-2">
+                    {editingChapter.footnotes.map((fn, idx) => (
+                      <div
+                        key={fn.id || idx}
+                        className="p-3 rounded-xl bg-stone-950 border border-stone-800 space-y-1.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-[10px] text-amber-400 font-bold px-1.5 py-0.5 rounded bg-amber-500/10">
+                            {fn.marker || `[^${idx + 1}]`}
+                          </span>
+                          <input
+                            type="text"
+                            value={fn.title}
+                            onChange={(e) => {
+                              const updated = [...(editingChapter.footnotes || [])];
+                              updated[idx].title = e.target.value;
+                              setEditingChapter({ ...editingChapter, footnotes: updated });
+                            }}
+                            className="bg-transparent font-semibold text-stone-200 text-xs border-b border-transparent focus:border-amber-500 focus:outline-none flex-1 mx-2"
+                            placeholder="Footnote Title"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (editingChapter.footnotes || []).filter((_, i) => i !== idx);
+                              setEditingChapter({ ...editingChapter, footnotes: updated });
+                            }}
+                            className="text-stone-400 hover:text-rose-400"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={fn.description}
+                          onChange={(e) => {
+                            const updated = [...(editingChapter.footnotes || [])];
+                            updated[idx].description = e.target.value;
+                            setEditingChapter({ ...editingChapter, footnotes: updated });
+                          }}
+                          placeholder="Citation explanation or historical note..."
+                          className="w-full bg-stone-900 border border-stone-800 rounded px-2 py-1 text-[11px] text-stone-300 focus:outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-stone-400 italic">
+                    No footnotes attached yet. Use the Idea Builder with Google Search Grounding to auto-generate references, or add them manually.
+                  </p>
+                )}
+              </div>
             </div>
 
             <div className="mt-6 flex items-center justify-end space-x-3 border-t border-stone-800 pt-4">
@@ -734,6 +915,19 @@ export const ChapterBuilder: React.FC<ChapterBuilderProps> = ({
                 Save Changes
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full "Build Upon My Idea" Studio Modal */}
+      {showBuildIdeaModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-5xl">
+            <BuildIdeaBox
+              book={book}
+              onApplyOutline={handleApplyIdeaOutline}
+              onClose={() => setShowBuildIdeaModal(false)}
+            />
           </div>
         </div>
       )}

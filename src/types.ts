@@ -23,6 +23,20 @@ export interface ChapterIllustration {
   createdAt: string;
 }
 
+export interface FootnoteReference {
+  id: string;
+  number: number;
+  marker: string; // e.g. "[^1]"
+  title: string;
+  sourceUrl?: string;
+  sourceName?: string;
+  description: string;
+  verifiedWithGoogle?: boolean;
+  searchQuery?: string;
+  chapterNumber?: number;
+  snippet?: string;
+}
+
 export interface Chapter {
   id: string;
   number: number;
@@ -40,6 +54,57 @@ export interface Chapter {
   status: "draft" | "review" | "polished" | "final";
   illustrations: ChapterIllustration[];
   notes?: string;
+  footnotes?: FootnoteReference[];
+}
+
+export interface IdeaOutlineAct {
+  id: string;
+  actName: string;
+  summary: string;
+  chapters: {
+    id: string;
+    number: number;
+    title: string;
+    summary: string;
+    goal: string;
+    conflict: string;
+    cliffhanger: string;
+    pov: string;
+    setting: string;
+    targetWords: number;
+    footnotes?: FootnoteReference[];
+  }[];
+}
+
+export interface IdeaOutline {
+  logline: string;
+  expandedPremise: string;
+  thematicQuestion: string;
+  coreConflict: string;
+  targetAudience: string;
+  acts: IdeaOutlineAct[];
+  globalFootnotes: FootnoteReference[];
+  googleSearchSources?: {
+    title: string;
+    uri: string;
+    snippet?: string;
+  }[];
+  searchQueriesUsed?: string[];
+  verifiedClaimsCount?: number;
+}
+
+export interface FactVerificationResult {
+  claim: string;
+  verdict: "Verified" | "Partially Accurate" | "Fictionalized" | "Unverified";
+  confidenceScore: number;
+  explanation: string;
+  suggestedCorrection?: string;
+  historicalContext?: string;
+  sources: {
+    title: string;
+    uri: string;
+  }[];
+  suggestedFootnote?: FootnoteReference;
 }
 
 export interface LoreEntry {

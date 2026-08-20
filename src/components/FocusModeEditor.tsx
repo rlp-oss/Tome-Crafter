@@ -489,8 +489,8 @@ export const FocusModeEditor: React.FC<FocusModeEditorProps> = ({
 
           <div className="hidden sm:block h-3.5 w-px bg-stone-700/50" />
 
-          {/* Real-time Flesch-Kincaid Indicator */}
-          <ReadabilityBadge content={content} showCompact />
+          {/* Real-time Flesch-Kincaid Indicator & 5-Session Sparkline */}
+          <ReadabilityBadge content={content} chapterId={activeChapter.id} showCompact />
         </div>
 
         <div className="flex items-center space-x-3">

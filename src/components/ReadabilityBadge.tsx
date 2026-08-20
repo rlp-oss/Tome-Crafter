@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Activity,
   Gauge,
@@ -10,24 +10,50 @@ import {
   Zap,
   HelpCircle,
   X,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  History,
 } from "lucide-react";
-import { calculateReadability, ReadabilityMetrics } from "../utils/readability";
+import {
+  AreaChart,
+  Area,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ReferenceLine,
+} from "recharts";
+import {
+  calculateReadability,
+  ReadabilityMetrics,
+  getReadabilitySessionHistory,
+  ReadabilitySessionPoint,
+} from "../utils/readability";
+import { ReadabilitySparkline } from "./ReadabilitySparkline";
 
 interface ReadabilityBadgeProps {
   content: string;
+  chapterId?: string;
   className?: string;
   showCompact?: boolean;
 }
 
 export const ReadabilityBadge: React.FC<ReadabilityBadgeProps> = ({
   content,
+  chapterId = "active",
   className = "",
   showCompact = false,
 }) => {
   const [showDetails, setShowDetails] = useState(false);
-  const metrics: ReadabilityMetrics = React.useMemo(
+  const metrics: ReadabilityMetrics = useMemo(
     () => calculateReadability(content),
     [content]
+  );
+
+  const sessionHistory: ReadabilitySessionPoint[] = useMemo(
+    () => getReadabilitySessionHistory(chapterId, metrics),
+    [chapterId, metrics]
   );
 
   // Determine badge styling based on Flesch-Kincaid Grade
@@ -53,15 +79,19 @@ export const ReadabilityBadge: React.FC<ReadabilityBadgeProps> = ({
     return "Scholarly / Specialized Historical Prose";
   };
 
+  const firstSession = sessionHistory[0];
+  const lastSession = sessionHistory[sessionHistory.length - 1];
+  const sessionDelta = Math.round((lastSession.grade - firstSession.grade) * 10) / 10;
+
   return (
-    <div className={`relative inline-flex items-center ${className}`}>
+    <div className={`relative inline-flex items-center space-x-2 ${className}`}>
       {/* Interactive Trigger Button */}
       <button
         type="button"
         id="readability-score-indicator"
         onClick={() => setShowDetails(!showDetails)}
         className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-stone-900/90 hover:bg-stone-800 border border-stone-700/80 hover:border-amber-500/50 transition-all text-xs cursor-pointer shadow-sm group"
-        title="View Flesch-Kincaid Readability & Complexity Breakdown"
+        title="View Flesch-Kincaid Readability & 5-Session Trend"
       >
         <Activity className="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition-transform" />
         
@@ -89,6 +119,14 @@ export const ReadabilityBadge: React.FC<ReadabilityBadgeProps> = ({
         )}
       </button>
 
+      {/* Sparkline Inline in Footer */}
+      <ReadabilitySparkline
+        data={sessionHistory}
+        width={showCompact ? 60 : 76}
+        height={20}
+        showTrendLabel={!showCompact}
+      />
+
       {/* Detailed Readability Inspector Popover */}
       {showDetails && (
         <>
@@ -96,7 +134,7 @@ export const ReadabilityBadge: React.FC<ReadabilityBadgeProps> = ({
             className="fixed inset-0 z-40"
             onClick={() => setShowDetails(false)}
           />
-          <div className="absolute bottom-full left-0 mb-2 w-80 sm:w-96 rounded-2xl bg-stone-900 border border-stone-700 shadow-2xl p-4 sm:p-5 z-50 text-xs space-y-4 animate-fadeIn backdrop-blur-md">
+          <div className="absolute bottom-full left-0 mb-2 w-84 sm:w-96 rounded-2xl bg-stone-900 border border-stone-700 shadow-2xl p-4 sm:p-5 z-50 text-xs space-y-4 animate-fadeIn backdrop-blur-md">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-stone-800 pb-3">
               <div className="flex items-center space-x-2">
@@ -108,7 +146,7 @@ export const ReadabilityBadge: React.FC<ReadabilityBadgeProps> = ({
                     Flesch-Kincaid Readability
                   </h4>
                   <p className="text-[10px] text-stone-400">
-                    Real-time prose complexity analysis
+                    Real-time prose complexity & session tracking
                   </p>
                 </div>
               </div>
@@ -153,6 +191,106 @@ export const ReadabilityBadge: React.FC<ReadabilityBadgeProps> = ({
                   {metrics.complexityLevel}
                 </span>
               </div>
+            </div>
+
+            {/* 5-Session Readability Trend Sparkline Section */}
+            <div className="p-3.5 rounded-xl bg-stone-950 border border-stone-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-1.5 font-semibold text-stone-200">
+                  <History className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Last 5 Writing Sessions Trend</span>
+                </div>
+                <div className="flex items-center space-x-1 font-mono text-[11px]">
+                  {sessionDelta > 0 ? (
+                    <span className="text-sky-400 flex items-center">
+                      <TrendingUp className="w-3 h-3 mr-0.5" />+{sessionDelta.toFixed(1)} Grade
+                    </span>
+                  ) : sessionDelta < 0 ? (
+                    <span className="text-emerald-400 flex items-center">
+                      <TrendingDown className="w-3 h-3 mr-0.5" />{sessionDelta.toFixed(1)} Grade
+                    </span>
+                  ) : (
+                    <span className="text-stone-400 flex items-center">
+                      <Minus className="w-3 h-3 mr-0.5" />Steady
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Recharts Expanded Trend Chart */}
+              <div className="h-28 w-full pt-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={sessionHistory}
+                    margin={{ top: 8, right: 12, left: -24, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
+                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis
+                      dataKey="session"
+                      stroke="#78716c"
+                      fontSize={10}
+                      tickLine={false}
+                      axisLine={{ stroke: "#44403c" }}
+                    />
+                    <YAxis
+                      stroke="#78716c"
+                      fontSize={10}
+                      tickLine={false}
+                      axisLine={{ stroke: "#44403c" }}
+                      domain={["dataMin - 0.5", "dataMax + 0.5"]}
+                      tickFormatter={(val) => `G${val}`}
+                    />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const pt = payload[0].payload as ReadabilitySessionPoint;
+                          return (
+                            <div className="bg-stone-900 border border-stone-700 rounded-xl p-2 text-xs shadow-2xl text-stone-100 font-sans space-y-1">
+                              <p className="font-serif font-bold text-amber-400">{pt.name}</p>
+                              <div className="font-mono text-[11px] space-y-0.5">
+                                <div className="flex justify-between space-x-3 text-stone-300">
+                                  <span>Grade Level:</span>
+                                  <strong className="text-amber-300">
+                                    Grade {pt.grade.toFixed(1)}
+                                  </strong>
+                                </div>
+                                <div className="flex justify-between space-x-3 text-stone-400">
+                                  <span>Reading Ease:</span>
+                                  <span>{pt.readingEase} / 100</span>
+                                </div>
+                                <div className="flex justify-between space-x-3 text-stone-400">
+                                  <span>Word Count:</span>
+                                  <span>{pt.words.toLocaleString()} w</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <ReferenceLine y={8.0} stroke="#78716c" strokeDasharray="3 3" />
+                    <Area
+                      type="monotone"
+                      dataKey="grade"
+                      stroke="#f59e0b"
+                      strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#chartGradient)"
+                      dot={{ r: 3, fill: "#f59e0b", stroke: "#1c1917", strokeWidth: 1.5 }}
+                      activeDot={{ r: 5, fill: "#ffffff", stroke: "#f59e0b", strokeWidth: 2 }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="text-[10px] text-stone-400 italic">
+                Dashed line indicates optimal commercial novel benchmark (Grade 8.0).
+              </p>
             </div>
 
             {/* Reading Ease Progress Bar */}

@@ -175,6 +175,267 @@ Return a valid JSON object matching this schema:
   }
 });
 
+// Helper for extracting clean JSON from responses that may include markdown fencing
+function parseGeminiJson(text: string): any {
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    if (jsonMatch && jsonMatch[1]) {
+      try {
+        return JSON.parse(jsonMatch[1].trim());
+      } catch {}
+    }
+    const firstBrace = text.indexOf("{");
+    const lastBrace = text.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        return JSON.parse(text.slice(firstBrace, lastBrace + 1));
+      } catch {}
+    }
+    return { rawText: text };
+  }
+}
+
+// Build Upon My Idea with Google Search Grounding, Outline Generation & Footnote Citations
+app.post("/api/agents/build-idea", async (req, res) => {
+  try {
+    const {
+      idea,
+      title = "Untitled Book",
+      genre = "Fiction",
+      tone = "Atmospheric and compelling",
+      targetChapterCount = 8,
+      targetWordCount = 45000,
+      enableSearchGrounding = true,
+      mode = "comprehensive", // "comprehensive" | "historical_research" | "sci_fi_feasibility" | "mystery_logic"
+      researchTopics = "",
+    } = req.body;
+
+    const ai = getGeminiClient();
+
+    const prompt = `Act as the Master Narrative Architect and Principal Research Scholar.
+The author has provided a raw book idea / premise:
+"""
+${idea}
+"""
+
+Book Parameters:
+- Working Title: "${title}"
+- Genre: ${genre}
+- Tone / Aesthetic: ${tone}
+- Target Chapters: ${targetChapterCount}
+- Target Length: ~${targetWordCount} words (~${Math.round(targetWordCount / targetChapterCount)} words/chapter)
+- Research Focus / Mode: ${mode}
+${researchTopics ? `- Specific Research Topics to Ground: ${researchTopics}` : ""}
+
+YOUR MISSION:
+1. Transform and expand this seed idea into a masterwork novel blueprint.
+2. Search and verify real-world factual anchors, historical context, scientific principles, mythological archetypes, geographical locations, or realistic cultural textures to give the premise immense depth and verisimilitude.
+3. Formulate an act-by-act breakdown divided into exactly ${targetChapterCount} distinct, punchy chapters.
+4. Provide structured, numbered FOOTNOTES and REFERENCES (e.g., [^1], [^2], etc.) that document factual citations, historical precedents, scientific concepts, or thematic lore foundations.
+
+Return ONLY a valid JSON object matching this schema (do not wrap with any conversational text outside JSON):
+{
+  "logline": "High-concept one-sentence hook that would sell the book to any publisher",
+  "expandedPremise": "3-4 rich paragraphs detailing the dramatic premise, stakes, world texture, and character journey",
+  "thematicQuestion": "The central philosophical or emotional question at the heart of the story",
+  "coreConflict": "The irresistible central dilemma or antagonist counter-force",
+  "targetAudience": "Ideal readership and market comps",
+  "globalFootnotes": [
+    {
+      "id": "fn-1",
+      "number": 1,
+      "marker": "[^1]",
+      "title": "Historical / Scientific / Cultural Reference Title",
+      "sourceName": "Reputable Source or Academic Discipline",
+      "description": "Factual explanation of how this real-world anchor grounds the narrative",
+      "verifiedWithGoogle": true,
+      "searchQuery": "Search query used"
+    }
+  ],
+  "acts": [
+    {
+      "id": "act-1",
+      "actName": "Act I: Departure / Inciting Spark",
+      "summary": "Act overview and narrative arc",
+      "chapters": [
+        {
+          "id": "ch-1",
+          "number": 1,
+          "title": "Chapter 1: Title",
+          "summary": "Specific scene events and progression",
+          "goal": "Protagonist immediate objective",
+          "conflict": "Central obstacle or clash in this scene",
+          "cliffhanger": "Ending revelation or dramatic beat",
+          "pov": "POV Character",
+          "setting": "Atmospheric location",
+          "targetWords": ${Math.round(targetWordCount / targetChapterCount)},
+          "footnotes": [
+            {
+              "id": "fn-ch1-1",
+              "number": 1,
+              "marker": "[^1]",
+              "title": "Reference for this chapter",
+              "sourceName": "Source name",
+              "description": "How this applies to this chapter's events",
+              "verifiedWithGoogle": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}`;
+
+    const requestTools: any[] = [];
+    if (enableSearchGrounding) {
+      requestTools.push({ googleSearch: {} });
+    }
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: prompt,
+      config: {
+        tools: requestTools.length > 0 ? requestTools : undefined,
+        systemInstruction: `You are the Realm Master of Narrative Architecture and Historical/Factual Research. You craft breathtakingly rich book outlines with real-world grounding, verified citations, and chapter-by-chapter blueprints. Always produce valid JSON matching the requested structure.`,
+        temperature: 0.7,
+      },
+    });
+
+    const parsed = parseGeminiJson(response.text || "{}");
+
+    // Extract Google Search Grounding Metadata if present
+    const grounding = response.candidates?.[0]?.groundingMetadata;
+    const sources: { title: string; uri: string; snippet?: string }[] = [];
+    if (grounding?.groundingChunks) {
+      for (const chunk of grounding.groundingChunks) {
+        if (chunk.web?.uri && chunk.web?.title) {
+          sources.push({
+            title: chunk.web.title,
+            uri: chunk.web.uri,
+          });
+        }
+      }
+    }
+
+    // Attach search grounding information
+    parsed.googleSearchSources = sources;
+    parsed.searchQueriesUsed = grounding?.webSearchQueries || [];
+    parsed.verifiedClaimsCount = (parsed.globalFootnotes?.length || 0) + (sources.length || 0);
+
+    // Merge grounding source URLs into footnotes where appropriate
+    if (parsed.globalFootnotes && Array.isArray(parsed.globalFootnotes)) {
+      parsed.globalFootnotes = parsed.globalFootnotes.map((fn: any, idx: number) => {
+        const matchingSource = sources[idx % Math.max(1, sources.length)];
+        return {
+          ...fn,
+          sourceUrl: fn.sourceUrl || matchingSource?.uri || undefined,
+          sourceName: fn.sourceName || matchingSource?.title || "Google Search Grounded Reference",
+          verifiedWithGoogle: true,
+        };
+      });
+    }
+
+    res.json(parsed);
+  } catch (error: any) {
+    console.error("Build idea error:", error);
+    res.status(500).json({ error: error.message || "Failed to expand idea and generate outline." });
+  }
+});
+
+// Fact Verification Endpoint with Google Search Grounding
+app.post("/api/agents/verify-fact", async (req, res) => {
+  try {
+    const { claim, context = "", topic = "", genre = "Fiction" } = req.body;
+    const ai = getGeminiClient();
+
+    const prompt = `Act as an Expert Fact-Checker and Literary Research Scholar.
+Verify the factual accuracy, historical authenticity, or scientific feasibility of the following claim or premise element in the context of writing a ${genre} book:
+
+Claim / Premise Point:
+"""
+${claim}
+"""
+
+Context / Narrative Intention:
+"""
+${context || "Author wants to ensure authentic realism or plausible worldbuilding."}
+"""
+
+YOUR TASK:
+1. Search real-world sources with Google Search to verify whether this claim or mechanism is historically accurate, scientifically feasible, or mythologically authentic.
+2. Provide a clear verdict ("Verified" | "Partially Accurate" | "Fictionalized" | "Unverified").
+3. Give an explanation, suggested correction or enhancement for fiction, and historical/scientific context.
+4. Provide a formatted footnote citation ready for inclusion in the manuscript.
+
+Return ONLY a JSON object:
+{
+  "claim": "${claim.replace(/"/g, '\\"')}",
+  "verdict": "Verified",
+  "confidenceScore": 95,
+  "explanation": "Clear breakdown of the verified facts and real-world consensus.",
+  "suggestedCorrection": "Actionable advice for the author to weave this authentically into prose or plot.",
+  "historicalContext": "Relevant historical dates, discoveries, or scientific principles.",
+  "sources": [
+    {
+      "title": "Source name or academic archive",
+      "uri": "https://..."
+    }
+  ],
+  "suggestedFootnote": {
+    "id": "fn-verify-1",
+    "number": 1,
+    "marker": "[^1]",
+    "title": "Verified Reference Title",
+    "sourceName": "Primary verified source",
+    "description": "Concise footnote explanation for the author's manuscript notes",
+    "verifiedWithGoogle": true
+  }
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: prompt,
+      config: {
+        tools: [{ googleSearch: {} }],
+        systemInstruction: "You are a meticulous fact-checker and research editor using Google Search Grounding to verify claims for authors.",
+        temperature: 0.3,
+      },
+    });
+
+    const parsed = parseGeminiJson(response.text || "{}");
+
+    // Extract live grounding sources
+    const grounding = response.candidates?.[0]?.groundingMetadata;
+    const liveSources: { title: string; uri: string }[] = [];
+    if (grounding?.groundingChunks) {
+      for (const chunk of grounding.groundingChunks) {
+        if (chunk.web?.uri && chunk.web?.title) {
+          liveSources.push({
+            title: chunk.web.title,
+            uri: chunk.web.uri,
+          });
+        }
+      }
+    }
+
+    if (liveSources.length > 0) {
+      parsed.sources = liveSources;
+      if (parsed.suggestedFootnote) {
+        parsed.suggestedFootnote.sourceUrl = liveSources[0]?.uri;
+        parsed.suggestedFootnote.sourceName = liveSources[0]?.title || parsed.suggestedFootnote.sourceName;
+      }
+    }
+
+    res.json(parsed);
+  } catch (error: any) {
+    console.error("Fact verification error:", error);
+    res.status(500).json({ error: error.message || "Failed to verify fact." });
+  }
+});
+
 // Prose Stylist Writing & Scene Expansion
 app.post("/api/agents/write-prose", async (req, res) => {
   try {

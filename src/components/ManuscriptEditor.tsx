@@ -23,8 +23,14 @@ import {
   SplitSquareVertical,
   Layers,
   Image as ImageIcon,
+  Bookmark,
+  Globe,
+  Search,
+  Plus,
+  Trash2,
+  ExternalLink,
 } from "lucide-react";
-import { Book, Chapter, ChapterIllustration, CritiqueResult } from "../types";
+import { Book, Chapter, ChapterIllustration, CritiqueResult, FootnoteReference, FactVerificationResult } from "../types";
 import { apiService } from "../services/api";
 import { FocusModeEditor } from "./FocusModeEditor";
 import { ReadabilityBadge } from "./ReadabilityBadge";
@@ -56,10 +62,15 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
 
   const [content, setContent] = useState(activeChapter ? activeChapter.content : "");
   const [isFocusMode, setIsFocusMode] = useState(false);
-  const [sideDrawerTab, setSideDrawerTab] = useState<"beats" | "codex" | "critique" | "art">("beats");
+  const [sideDrawerTab, setSideDrawerTab] = useState<"beats" | "footnotes" | "codex" | "critique" | "art">("beats");
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [aiLoadingMessage, setAiLoadingMessage] = useState("");
   const [aiNotification, setAiNotification] = useState<string | null>(null);
+
+  // Footnote verification state
+  const [claimToVerify, setClaimToVerify] = useState("");
+  const [isVerifyingClaim, setIsVerifyingClaim] = useState(false);
+  const [claimVerificationResult, setClaimVerificationResult] = useState<FactVerificationResult | null>(null);
 
   // Critique State
   const [critiqueResult, setCritiqueResult] = useState<CritiqueResult | null>(null);
@@ -297,6 +308,102 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
     } else {
       alert("Original phrase not found in text (it may have been modified).");
     }
+  };
+
+  // Footnote & Claim Verification Handlers
+  const handleVerifyClaim = async () => {
+    if (!claimToVerify.trim()) return;
+    setIsVerifyingClaim(true);
+    try {
+      const res = await apiService.verifyFact({
+        claim: claimToVerify.trim(),
+        context: `${book.title} - Chapter: ${activeChapter?.title || ""}`,
+      });
+      setClaimVerificationResult(res);
+    } catch (e: any) {
+      alert("Verification error: " + e.message);
+    } finally {
+      setIsVerifyingClaim(false);
+    }
+  };
+
+  const handleAddVerifiedFootnote = () => {
+    if (!claimVerificationResult || !activeChapter) return;
+    const nextNum = (activeChapter.footnotes?.length || 0) + 1;
+    const newFn: FootnoteReference = {
+      id: `fn-${Date.now()}`,
+      number: nextNum,
+      marker: `[^${nextNum}]`,
+      title: claimToVerify,
+      sourceName: claimVerificationResult.sources?.[0]?.title || "Google Search Grounded Reference",
+      sourceUrl: claimVerificationResult.sources?.[0]?.uri || "",
+      description: claimVerificationResult.explanation,
+      verifiedWithGoogle: claimVerificationResult.verified,
+      chapterNumber: activeChapter.number,
+    };
+
+    const updatedChapters = book.chapters.map((ch) =>
+      ch.id === activeChapter.id
+        ? { ...ch, footnotes: [...(ch.footnotes || []), newFn] }
+        : ch
+    );
+
+    onUpdateBook({
+      ...book,
+      chapters: updatedChapters,
+      updatedAt: new Date().toISOString(),
+    });
+
+    insertTextAtCursor(` [^${nextNum}]`);
+    setClaimToVerify("");
+    setClaimVerificationResult(null);
+    setAiNotification(`Footnote [^${nextNum}] created & citation inserted!`);
+    setTimeout(() => setAiNotification(null), 3500);
+  };
+
+  const handleAddManualFootnote = (title: string, desc: string) => {
+    if (!activeChapter) return;
+    const nextNum = (activeChapter.footnotes?.length || 0) + 1;
+    const newFn: FootnoteReference = {
+      id: `fn-${Date.now()}`,
+      number: nextNum,
+      marker: `[^${nextNum}]`,
+      title: title || "Author Citation Note",
+      sourceName: "Author Reference Note",
+      description: desc || "Reference note description...",
+      verifiedWithGoogle: false,
+      chapterNumber: activeChapter.number,
+    };
+
+    const updatedChapters = book.chapters.map((ch) =>
+      ch.id === activeChapter.id
+        ? { ...ch, footnotes: [...(ch.footnotes || []), newFn] }
+        : ch
+    );
+
+    onUpdateBook({
+      ...book,
+      chapters: updatedChapters,
+      updatedAt: new Date().toISOString(),
+    });
+
+    insertTextAtCursor(` [^${nextNum}]`);
+    setAiNotification(`Footnote [^${nextNum}] added to chapter.`);
+    setTimeout(() => setAiNotification(null), 3000);
+  };
+
+  const handleDeleteFootnote = (fnId: string) => {
+    if (!activeChapter) return;
+    const updatedChapters = book.chapters.map((ch) =>
+      ch.id === activeChapter.id
+        ? { ...ch, footnotes: (ch.footnotes || []).filter((fn) => fn.id !== fnId) }
+        : ch
+    );
+    onUpdateBook({
+      ...book,
+      chapters: updatedChapters,
+      updatedAt: new Date().toISOString(),
+    });
   };
 
   // Generate In-Chapter Illustration
@@ -646,8 +753,8 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
 
               <div className="hidden sm:block h-3.5 w-px bg-stone-800" />
 
-              {/* Real-time Flesch-Kincaid Readability Indicator */}
-              <ReadabilityBadge content={content} />
+              {/* Real-time Flesch-Kincaid Readability Indicator & 5-Session Recharts Sparkline */}
+              <ReadabilityBadge content={content} chapterId={activeChapter.id} />
             </div>
 
             <div className="flex items-center space-x-2">
@@ -662,10 +769,10 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
           </div>
         </div>
 
-        {/* Right: Realm Master Co-Pilot Drawer (4 Tabs: Beats, Codex, Critique, Art) */}
+        {/* Right: Realm Master Co-Pilot Drawer (5 Tabs: Beats, Citations, Codex, Critique, Art) */}
         <div className="lg:col-span-4 bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden shadow-lg">
           {/* Drawer Tabs */}
-          <div className="grid grid-cols-4 border-b border-stone-800 text-center bg-stone-950/60 text-xs font-medium">
+          <div className="grid grid-cols-5 border-b border-stone-800 text-center bg-stone-950/60 text-[11px] font-medium">
             <button
               onClick={() => setSideDrawerTab("beats")}
               className={`py-3 transition-colors ${
@@ -675,6 +782,19 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
               }`}
             >
               Beats
+            </button>
+            <button
+              onClick={() => setSideDrawerTab("footnotes")}
+              className={`py-3 transition-colors flex items-center justify-center space-x-1 ${
+                sideDrawerTab === "footnotes"
+                  ? "text-amber-400 border-b-2 border-amber-400 bg-stone-900 font-bold"
+                  : "text-stone-400 hover:text-stone-200"
+              }`}
+            >
+              <span>Cite</span>
+              {activeChapter.footnotes && activeChapter.footnotes.length > 0 && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              )}
             </button>
             <button
               onClick={() => setSideDrawerTab("codex")}
@@ -757,6 +877,168 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
                     rows={4}
                     className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-200 p-2.5 focus:border-amber-500 focus:outline-none resize-none"
                   />
+                </div>
+              </div>
+            )}
+
+            {/* Tab: Footnotes & Fact Verification */}
+            {sideDrawerTab === "footnotes" && (
+              <div className="space-y-4">
+                {/* Live Claim Verification Box */}
+                <div className="p-3 rounded-xl bg-stone-950 border border-amber-500/30 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-1.5 text-amber-400 font-bold text-[11px]">
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>Google Search Fact Verifier</span>
+                    </div>
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                      Live Grounding
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-stone-300">
+                    Test historical accuracy, scientific dates, or lore facts against live web search before citing.
+                  </p>
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={claimToVerify}
+                      onChange={(e) => setClaimToVerify(e.target.value)}
+                      placeholder="e.g. Damascus steel metallurgy in 12th century..."
+                      className="w-full rounded-lg bg-stone-900 border border-stone-800 text-stone-200 px-2.5 py-1.5 text-xs focus:border-amber-500 focus:outline-none"
+                      onKeyDown={(e) => e.key === "Enter" && handleVerifyClaim()}
+                    />
+                    <button
+                      onClick={handleVerifyClaim}
+                      disabled={isVerifyingClaim || !claimToVerify.trim()}
+                      className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs flex items-center justify-center space-x-1.5 disabled:opacity-50 transition-colors"
+                    >
+                      {isVerifyingClaim ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Searching with Google...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Search className="w-3.5 h-3.5" />
+                          <span>Verify with Google</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Verification Results */}
+                  {claimVerificationResult && (
+                    <div className="mt-3 p-2.5 rounded-lg bg-stone-900 border border-stone-800 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            claimVerificationResult.verified
+                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                              : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                          }`}
+                        >
+                          {claimVerificationResult.verified ? "✓ Verified Fact" : "⚠ Disputed / Nuanced"}
+                        </span>
+                        <span className="text-[10px] font-mono text-stone-400">
+                          {claimVerificationResult.confidence}% confidence
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-stone-300 leading-relaxed">
+                        {claimVerificationResult.explanation}
+                      </p>
+                      {claimVerificationResult.sources && claimVerificationResult.sources.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="text-[9px] uppercase font-mono text-stone-400 font-bold">Sources:</div>
+                          {claimVerificationResult.sources.slice(0, 2).map((s, idx) => (
+                            <a
+                              key={idx}
+                              href={s.uri}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[10px] text-amber-400 hover:underline flex items-center space-x-1 truncate block"
+                            >
+                              <ExternalLink className="w-2.5 h-2.5 inline shrink-0" />
+                              <span className="truncate">{s.title || s.uri}</span>
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                      <button
+                        onClick={handleAddVerifiedFootnote}
+                        className="w-full mt-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs flex items-center justify-center space-x-1"
+                      >
+                        <Bookmark className="w-3 h-3" />
+                        <span>Insert Footnote [^{ (activeChapter.footnotes?.length || 0) + 1 }] to Text</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Chapter Footnotes List */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-stone-300">
+                    <span className="font-semibold text-xs flex items-center space-x-1.5">
+                      <Bookmark className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Chapter References ({activeChapter.footnotes?.length || 0})</span>
+                    </span>
+                    <button
+                      onClick={() => handleAddManualFootnote("Author Citation", "Custom reference details...")}
+                      className="text-amber-400 hover:text-amber-300 text-[11px] flex items-center space-x-1"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>+ Manual</span>
+                    </button>
+                  </div>
+
+                  {(!activeChapter.footnotes || activeChapter.footnotes.length === 0) ? (
+                    <div className="text-center py-6 text-stone-500 text-xs italic bg-stone-950 rounded-xl border border-stone-800/60 p-4">
+                      No footnotes in this chapter yet. Use the Google Fact Verifier above to ground your text or use the Idea Builder to generate citations.
+                    </div>
+                  ) : (
+                    activeChapter.footnotes.map((fn, idx) => (
+                      <div
+                        key={fn.id || idx}
+                        className="p-3 rounded-xl bg-stone-950 border border-stone-800 hover:border-stone-700 transition-colors space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2">
+                            <span className="font-mono text-[10px] text-amber-400 font-bold px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30">
+                              {fn.marker || `[^${idx + 1}]`}
+                            </span>
+                            <span className="font-semibold text-stone-200 text-xs">{fn.title}</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <button
+                              onClick={() => insertTextAtCursor(` ${fn.marker || `[^${idx + 1}]`}`)}
+                              title="Insert marker at cursor"
+                              className="px-1.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 text-[10px] font-mono"
+                            >
+                              Insert
+                            </button>
+                            <button
+                              onClick={() => handleDeleteFootnote(fn.id)}
+                              className="text-stone-400 hover:text-rose-400 p-1"
+                              title="Delete footnote"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="text-[11px] text-stone-400 leading-relaxed">{fn.description}</p>
+
+                        <div className="flex items-center justify-between text-[10px] text-stone-400 pt-1 border-t border-stone-900">
+                          <span className="truncate max-w-[180px]">{fn.sourceName}</span>
+                          {fn.verifiedWithGoogle && (
+                            <span className="text-emerald-400 font-mono flex items-center space-x-0.5">
+                              <CheckCircle className="w-2.5 h-2.5" />
+                              <span>Verified</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}

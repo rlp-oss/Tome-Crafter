@@ -178,6 +178,49 @@ export const apiService = {
     return res.json();
   },
 
+  // Build Upon My Idea: Full AI Expansion with Google Search Grounding & Footnotes
+  async buildIdea(params: {
+    idea: string;
+    title?: string;
+    genre?: string;
+    tone?: string;
+    targetChapterCount?: number;
+    targetWordCount?: number;
+    enableSearchGrounding?: boolean;
+    mode?: "comprehensive" | "historical_research" | "sci_fi_feasibility" | "mystery_logic";
+    researchTopics?: string;
+  }): Promise<any> {
+    const res = await fetch("/api/agents/build-idea", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || "Failed to build idea and generate outline.");
+    }
+    return res.json();
+  },
+
+  // Fact Verification & Research Grounding
+  async verifyFact(params: {
+    claim: string;
+    context?: string;
+    topic?: string;
+    genre?: string;
+  }): Promise<any> {
+    const res = await fetch("/api/agents/verify-fact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || "Failed to verify fact.");
+    }
+    return res.json();
+  },
+
   // General text generation helper via Architect agent
   async generateText(params: { prompt: string }): Promise<string> {
     const res = await this.chatWithAgent({
