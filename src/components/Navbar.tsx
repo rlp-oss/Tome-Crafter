@@ -1,0 +1,232 @@
+import React from "react";
+import {
+  BookOpen,
+  LayoutGrid,
+  Feather,
+  Users,
+  Compass,
+  Sparkles,
+  BookOpenCheck,
+  Download,
+  Plus,
+  ChevronDown,
+  Layers,
+  Mic,
+  Sliders,
+  HardDrive,
+} from "lucide-react";
+import { Book } from "../types";
+import { AppHeaderEthicalBadge } from "./HumanEthicalBadge";
+import { GoogleAuthButton } from "./GoogleAuthButton";
+
+export type ActiveTab =
+  | "outline"
+  | "editor"
+  | "dictation"
+  | "typography"
+  | "council"
+  | "codex"
+  | "art"
+  | "typesetting"
+  | "publishing";
+
+interface NavbarProps {
+  books: Book[];
+  activeBook: Book;
+  activeTab: ActiveTab;
+  onSelectBook: (bookId: string) => void;
+  onSelectTab: (tab: ActiveTab) => void;
+  onOpenNewBookModal: () => void;
+  onOpenExportModal: () => void;
+  onOpenGoogleDriveModal?: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({
+  books,
+  activeBook,
+  activeTab,
+  onSelectBook,
+  onSelectTab,
+  onOpenNewBookModal,
+  onOpenExportModal,
+  onOpenGoogleDriveModal,
+}) => {
+  const [dropdownOpen, setDropdownOpen] = React.useState(false);
+
+  const totalWords = activeBook.chapters.reduce(
+    (acc, ch) => acc + (ch.content ? ch.content.trim().split(/\s+/).filter(Boolean).length : 0),
+    0
+  );
+  const targetWords = activeBook.targetWordCount || 50000;
+  const progressPercent = Math.min(100, Math.round((totalWords / targetWords) * 100));
+
+  const navItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
+    { id: "outline", label: "Chapter Builder", icon: <LayoutGrid className="w-4 h-4" /> },
+    { id: "editor", label: "Manuscript Studio", icon: <Feather className="w-4 h-4" /> },
+    { id: "dictation", label: "Voice Dictation", icon: <Mic className="w-4 h-4" />, badge: "Mic / Auto-Save" },
+    { id: "typography", label: "Fonts & Formatting", icon: <Sliders className="w-4 h-4" />, badge: "Google Fonts" },
+    { id: "council", label: "Realm Council", icon: <Users className="w-4 h-4" />, badge: "6 Masters" },
+    { id: "codex", label: "World Codex", icon: <Compass className="w-4 h-4" /> },
+    { id: "art", label: "Art & Covers", icon: <Sparkles className="w-4 h-4" /> },
+    { id: "typesetting", label: "Typesetting", icon: <Layers className="w-4 h-4" /> },
+    { id: "publishing", label: "Publishing Suite", icon: <BookOpenCheck className="w-4 h-4" />, badge: "KDP" },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-stone-900 border-b border-stone-800 text-stone-100 shadow-md">
+      {/* Top Bar: Brand, Book Selector, Global Actions */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo & Brand */}
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-900/30 text-stone-950 font-serif font-bold text-xl">
+              𝔗
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="font-serif font-bold text-lg tracking-wide text-amber-400">
+                  TomeCrafter
+                </span>
+                <span className="text-[10px] uppercase tracking-wider font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  AI Studio
+                </span>
+              </div>
+              <p className="text-xs text-stone-400 font-sans hidden sm:block">
+                Multi-Agent Literary Forge & Publishing Suite
+              </p>
+            </div>
+          </div>
+
+          {/* Book Switcher Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-stone-800/80 hover:bg-stone-800 border border-stone-700/80 text-stone-200 transition-all text-sm font-medium max-w-[200px] sm:max-w-xs truncate"
+            >
+              <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="truncate">{activeBook.title}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            </button>
+
+            {dropdownOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setDropdownOpen(false)}
+                />
+                <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-72 bg-stone-900 border border-stone-700 rounded-xl shadow-2xl z-50 py-2">
+                  <div className="px-3 py-1.5 text-xs font-semibold text-stone-400 uppercase tracking-wider">
+                    Your Library
+                  </div>
+                  {books.map((b) => (
+                    <button
+                      key={b.id}
+                      onClick={() => {
+                        onSelectBook(b.id);
+                        setDropdownOpen(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between hover:bg-stone-800 transition-colors ${
+                        b.id === activeBook.id
+                          ? "bg-amber-500/10 text-amber-300 font-medium"
+                          : "text-stone-300"
+                      }`}
+                    >
+                      <div className="truncate mr-2">
+                        <div className="truncate font-serif">{b.title}</div>
+                        <div className="text-xs text-stone-400">{b.genre}</div>
+                      </div>
+                      {b.id === activeBook.id && (
+                        <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                      )}
+                    </button>
+                  ))}
+                  <div className="border-t border-stone-800 mt-2 pt-2 px-2">
+                    <button
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        onOpenNewBookModal();
+                      }}
+                      className="w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-medium transition-colors border border-amber-500/30"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Forge New Masterpiece</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Actions & Integration Center */}
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            {/* H.U.M.A.N. Ethical Badge in Header on large screens */}
+            <div className="hidden xl:block">
+              <AppHeaderEthicalBadge />
+            </div>
+
+            {/* Google Drive Sync Button */}
+            {onOpenGoogleDriveModal && (
+              <button
+                onClick={onOpenGoogleDriveModal}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-sky-950/60 hover:bg-sky-900/60 text-sky-300 border border-sky-600/40 text-xs font-medium transition-colors"
+                title="Save & Sync with Google Drive"
+              >
+                <HardDrive className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Google Drive</span>
+              </button>
+            )}
+
+            {/* Google Auth Sign Up / In */}
+            <GoogleAuthButton onDriveClick={onOpenGoogleDriveModal} />
+
+            {/* Export Button */}
+            <button
+              onClick={onOpenExportModal}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-medium transition-colors"
+              title="Export Manuscript & Typeset Package"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Export</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation Tabs */}
+      <div className="bg-stone-950/80 border-t border-stone-800/60 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto flex items-center space-x-1 sm:space-x-2 overflow-x-auto py-1 scrollbar-none">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => onSelectTab(item.id)}
+                className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                  isActive
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm"
+                    : "text-stone-400 hover:text-stone-200 hover:bg-stone-800/50 border border-transparent"
+                }`}
+              >
+                <span className={isActive ? "text-amber-400" : "text-stone-400"}>
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+                {item.badge && (
+                  <span
+                    className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono uppercase ${
+                      isActive
+                        ? "bg-amber-400 text-stone-950 font-bold"
+                        : "bg-stone-800 text-stone-400"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </header>
+  );
+};

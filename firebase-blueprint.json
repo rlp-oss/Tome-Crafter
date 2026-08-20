@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "User profile with authentication details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "email"]
+    },
+    "book": {
+      "title": "Book",
+      "description": "Manuscript and studio project archive document",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "author": { "type": "string" },
+        "genre": { "type": "string" },
+        "tone": { "type": "string" },
+        "targetWordCount": { "type": "number" },
+        "premise": { "type": "string" },
+        "chapters": { "type": "array" },
+        "loreEntities": { "type": "array" },
+        "formattingSettings": { "type": "object" },
+        "coverConfig": { "type": "object" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "title", "author", "chapters"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User profile records"
+    },
+    "/books/{bookId}": {
+      "schema": "book",
+      "description": "User authored book projects and manuscripts"
+    }
+  }
+}

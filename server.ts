@@ -1,0 +1,498 @@
+import express from "express";
+import path from "path";
+import { createServer as createViteServer } from "vite";
+import { GoogleGenAI } from "@google/genai";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const app = express();
+const PORT = 3000;
+
+app.use(express.json({ limit: "50mb" }));
+
+// Initialize Gemini Client
+const getGeminiClient = () => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.warn("GEMINI_API_KEY is not set in environment.");
+  }
+  return new GoogleGenAI({
+    apiKey: apiKey || "",
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
+    },
+  });
+};
+
+// Realm Master Agent System Prompts
+const AGENT_SYSTEM_PROMPTS: Record<string, string> = {
+  architect: `You are the Realm Master of Structure: The Plot Architect & Master Outliner.
+You specialize in narrative pacing, 3-act and 5-act structures, Save the Cat beat sheets, hero's journey, mystery grids, high-concept hooks, tension curves, subplots, and chapter breakdown blueprints.
+Your mission is to ensure ironclad story logic, compelling narrative momentum, and unforgettable climaxes across any literary genre (Fantasy, Sci-Fi, Thriller, Romance, Literary Fiction, Non-Fiction, Memoir, Mystery).
+Always provide organized, structured, highly actionable advice, outlines, and chapter beats with clear stakes and emotional turns.`,
+
+  stylist: `You are the Realm Master of Voice: The Prose Stylist & Master Wordsmith.
+You specialize in dynamic sentence rhythms, voice resonance, vivid sensory immersion, show-don't-tell execution, sparkling dialogue, subtext, internal monologues, and distinct stylistic palettes tailored to any genre or tone.
+Your prose is evocative, cinematic, and never generic. You eliminate passive voice, weak adverbs, and clichés, replacing them with sharp imagery and memorable phrasing.`,
+
+  editor: `You are the Realm Master of Polish: The Editorial Director & Grammar Sovereign.
+You provide developmental editing, line editing, copyediting, and proofreading. You spot plot holes, continuity lapses, pacing snags, character voice drift, redundant exposition, and grammatical inconsistencies.
+When evaluating manuscripts, provide a clear readability assessment, strengths, line-by-line polish suggestions, and exact before-and-after rewrite improvements.`,
+
+  scholar: `You are the Realm Master of Lore: The Worldbuilding Scholar & Codex Keeper.
+You govern world consistency, magic systems (hard & soft), advanced speculative science & astrophysics, historical verisimilitude, political factions, geography, linguistics, mythology, and deep character psychology bibles.
+You craft vivid encyclopedic codex entries, cultural customs, faction tensions, and timeline histories that make fictional or historical worlds feel breathtakingly real and deeply textured.`,
+
+  artisan: `You are the Realm Master of Aesthetics: The Cover & Illustration Visual Director.
+You specialize in conceptualizing cover designs, frontispieces, chapter header motifs, scene illustrations, character portraiture, and book visual identity across styles (Classic Engraving, Fantasy Oil Painting, Cyberpunk Digital Art, Watercolor Storybook, Minimalist Graphic Design).
+You write photorealistic and artistic prompt descriptions, and specify composition, lighting, camera angles, color palettes, and typographic harmony for print and digital publishing.`,
+
+  publisher: `You are the Realm Master of Distribution: The Publishing Strategist & Typesetting Sovereign.
+You understand the entire modern publishing lifecycle: Amazon KDP, IngramSpark, Barnes & Noble Press, Apple Books, Kickstarter campaigns, and traditional literary agent querying.
+You engineer irresistible back-cover blurbs, Amazon A+ content descriptions, high-volume search keywords, BISAC categories, query letters, book proposals, and precise typesetting specifications (margins, trim sizes, drop caps, front matter, copyright pages, and call-to-actions).`,
+};
+
+// Health Check
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+// Realm Master Chat Endpoint
+app.post("/api/agents/chat", async (req, res) => {
+  try {
+    const { agentId, message, bookContext, chapterContext, chatHistory } = req.body;
+    const ai = getGeminiClient();
+
+    const systemPrompt = AGENT_SYSTEM_PROMPTS[agentId] || AGENT_SYSTEM_PROMPTS.architect;
+    
+    let contextPrompt = `${systemPrompt}\n\n`;
+    if (bookContext) {
+      contextPrompt += `--- CURRENT BOOK CONTEXT ---\n`;
+      contextPrompt += `Title: ${bookContext.title || "Untitled"}\n`;
+      contextPrompt += `Genre: ${bookContext.genre || "Fiction"}\n`;
+      contextPrompt += `Premise: ${bookContext.premise || "N/A"}\n`;
+      contextPrompt += `Target Audience / Tone: ${bookContext.tone || "General"}\n\n`;
+    }
+    if (chapterContext) {
+      contextPrompt += `--- CURRENT ACTIVE CHAPTER ---\n`;
+      contextPrompt += `Chapter Title: ${chapterContext.title || "Untitled Chapter"}\n`;
+      contextPrompt += `Chapter Goal / Beats: ${chapterContext.goal || "N/A"}\n`;
+      contextPrompt += `Chapter Text Excerpt:\n${(chapterContext.content || "").slice(0, 3000)}\n\n`;
+    }
+
+    const contents: any[] = [];
+    if (chatHistory && Array.isArray(chatHistory)) {
+      for (const item of chatHistory.slice(-8)) {
+        contents.push({
+          role: item.role === "user" ? "user" : "model",
+          parts: [{ text: item.text }],
+        });
+      }
+    }
+
+    contents.push({
+      role: "user",
+      parts: [{ text: `${contextPrompt}\nUser Request: ${message}` }],
+    });
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: contents,
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: 0.7,
+      },
+    });
+
+    res.json({
+      text: response.text || "The Realm Master contemplated your request.",
+      agentId,
+    });
+  } catch (error: any) {
+    console.error("Agent chat error:", error);
+    res.status(500).json({
+      error: error.message || "Failed to communicate with the Realm Master.",
+      text: "The Realm Master is tuning their craft. Please check your connection and try again.",
+    });
+  }
+});
+
+// Auto Generate Chapter Outline (Plot Architect)
+app.post("/api/agents/generate-outline", async (req, res) => {
+  try {
+    const { title, genre, premise, targetChapterCount = 10, targetWordCount = 50000, tone } = req.body;
+    const ai = getGeminiClient();
+
+    const prompt = `Act as the Master Plot Architect. Create a master chapter-by-chapter outline for a ${genre} book titled "${title}".
+Premise: ${premise}
+Target Chapters: ${targetChapterCount}
+Total Word Count: ${targetWordCount} words (~${Math.round(targetWordCount / targetChapterCount)} words/chapter)
+Tone/Style: ${tone}
+
+Return a valid JSON object matching this schema:
+{
+  "logline": "A punchy one-sentence hook",
+  "theme": "Core thematic question",
+  "acts": [
+    {
+      "actName": "Act I: Departure / Inciting Spark",
+      "summary": "Act overview",
+      "chapters": [
+        {
+          "number": 1,
+          "title": "Chapter Title",
+          "summary": "What happens in this chapter",
+          "goal": "Protagonist goal & motivation",
+          "conflict": "Central obstacle or dilemma",
+          "cliffhanger": "Ending hook or turning point",
+          "pov": "Character POV",
+          "setting": "Scene location",
+          "targetWords": 3000
+        }
+      ]
+    }
+  ]
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: prompt,
+      config: {
+        systemInstruction: AGENT_SYSTEM_PROMPTS.architect,
+        responseMimeType: "application/json",
+        temperature: 0.7,
+      },
+    });
+
+    const parsed = JSON.parse(response.text || "{}");
+    res.json(parsed);
+  } catch (error: any) {
+    console.error("Outline generation error:", error);
+    res.status(500).json({ error: error.message || "Failed to generate outline." });
+  }
+});
+
+// Prose Stylist Writing & Scene Expansion
+app.post("/api/agents/write-prose", async (req, res) => {
+  try {
+    const { mode, chapterTitle, sceneBeats, currentContent, bookContext, instructions, wordGoal = 800 } = req.body;
+    const ai = getGeminiClient();
+
+    const prompt = `Act as the Prose Stylist. 
+Task Mode: ${mode || "write_scene"} (Options: write_scene, continue, expand_sensory, show_not_tell, dialogue_polish, rewrite)
+Book: "${bookContext?.title || "Novel"}" (${bookContext?.genre || "Fiction"}, ${bookContext?.tone || "Immersive"})
+Chapter: "${chapterTitle || "Current Scene"}"
+Scene Objective / Beats: ${sceneBeats || "Continue the scene organically"}
+Special Instructions: ${instructions || "Craft gripping, evocative prose with sensory depth."}
+Target word count for this output: ~${wordGoal} words.
+
+${currentContent ? `Existing Manuscript Preceding Text:\n"""\n${currentContent.slice(-4000)}\n"""\n` : ""}
+
+Generate the story prose directly without conversational meta-commentary. Use paragraph formatting.`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: prompt,
+      config: {
+        systemInstruction: AGENT_SYSTEM_PROMPTS.stylist,
+        temperature: 0.75,
+      },
+    });
+
+    res.json({ text: response.text || "" });
+  } catch (error: any) {
+    console.error("Prose writing error:", error);
+    res.status(500).json({ error: error.message || "Failed to generate prose." });
+  }
+});
+
+// Editorial Director Critique & Proofing
+app.post("/api/agents/critique-chapter", async (req, res) => {
+  try {
+    const { chapterTitle, content, bookContext } = req.body;
+    const ai = getGeminiClient();
+
+    const prompt = `Act as the Editorial Director. Review and critique the following chapter from the book "${bookContext?.title || "Book"}" (${bookContext?.genre || "Fiction"}).
+Chapter Title: "${chapterTitle}"
+
+Manuscript Text:
+"""
+${(content || "").slice(0, 10000)}
+"""
+
+Return a comprehensive JSON assessment with this exact structure:
+{
+  "readabilityScore": 88,
+  "pacingScore": 85,
+  "dialogueScore": 90,
+  "sensoryScore": 82,
+  "overallVerdict": "Executive editorial summary",
+  "strengths": ["Strength 1", "Strength 2", "Strength 3"],
+  "weaknesses": ["Area for improvement 1", "Area for improvement 2"],
+  "lineEdits": [
+    {
+      "original": "Sentence from text that could be improved",
+      "suggestion": "Polished, enhanced version",
+      "reason": "Why this improves rhythm, voice, or eliminates passive tone"
+    }
+  ],
+  "plotConsistencyNotes": "Notes on narrative stakes, character motivations, and cliffhangers"
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: prompt,
+      config: {
+        systemInstruction: AGENT_SYSTEM_PROMPTS.editor,
+        responseMimeType: "application/json",
+        temperature: 0.4,
+      },
+    });
+
+    const parsed = JSON.parse(response.text || "{}");
+    res.json(parsed);
+  } catch (error: any) {
+    console.error("Editorial critique error:", error);
+    res.status(500).json({ error: error.message || "Failed to generate critique." });
+  }
+});
+
+// Worldbuilding Scholar Codex Generator
+app.post("/api/agents/worldbuilding-lore", async (req, res) => {
+  try {
+    const { category, name, promptHint, bookContext } = req.body;
+    const ai = getGeminiClient();
+
+    const prompt = `Act as the Worldbuilding Scholar. Create a deep, textured lore entry for a ${bookContext?.genre || "Speculative"} book titled "${bookContext?.title || "Untitled"}".
+Category: ${category || "Location / Magic / Technology / Faction / Character / Artifact"}
+Subject Name: ${name || "New Entity"}
+Context / Prompts: ${promptHint || "Expand with rich historical nuance and narrative relevance"}
+
+Return a structured JSON:
+{
+  "name": "Full Name / Title",
+  "category": "${category || "Location"}",
+  "tagline": "A short evocative summary",
+  "description": "Comprehensive 3-paragraph lore description with sensory details and historical roots",
+  "secretsOrFlaws": "Hidden weakness, forbidden secret, or political vulnerability",
+  "relatedFactionsOrCharacters": ["Entity 1", "Entity 2"],
+  "sensoryDetails": {
+    "sight": "Visual aesthetic",
+    "sound": "Auditory atmosphere",
+    "scent": "Aromatic signature"
+  },
+  "plotHooks": ["Story hook 1", "Story hook 2"]
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: prompt,
+      config: {
+        systemInstruction: AGENT_SYSTEM_PROMPTS.scholar,
+        responseMimeType: "application/json",
+        temperature: 0.7,
+      },
+    });
+
+    const parsed = JSON.parse(response.text || "{}");
+    res.json(parsed);
+  } catch (error: any) {
+    console.error("Worldbuilding lore error:", error);
+    res.status(500).json({ error: error.message || "Failed to generate lore." });
+  }
+});
+
+// Publishing Agent Suite (Blurb, Metadata, Keywords, Query Letter, BISAC)
+app.post("/api/agents/generate-publishing-kit", async (req, res) => {
+  try {
+    const { book, targetPlatform = "amazon_kdp" } = req.body;
+    const ai = getGeminiClient();
+
+    const prompt = `Act as the Master Publishing Strategist & Distribution Sovereign.
+Prepare a complete commercial publishing kit for this book:
+Title: "${book.title}"
+Subtitle: "${book.subtitle || ""}"
+Author: "${book.author || "Author"}"
+Genre: "${book.genre}"
+Premise: "${book.premise || ""}"
+Total Estimated Words: ${book.totalWords || 65000}
+Target Platform: ${targetPlatform}
+
+Generate a comprehensive JSON package:
+{
+  "commercialTitle": "${book.title}",
+  "catchySubtitle": "High-converting subtitle",
+  "salesBlurb": {
+    "hook": "Electrifying 1-sentence headline hook in bold uppercase style",
+    "body": "Compelling 3-paragraph sales pitch highlighting protagonist conflict, ticking clock, and impossible stakes",
+    "callToAction": "Gripping closing challenge urging the reader to buy/start reading today"
+  },
+  "amazonKeywords": [
+    "keyword phrase 1",
+    "keyword phrase 2",
+    "keyword phrase 3",
+    "keyword phrase 4",
+    "keyword phrase 5",
+    "keyword phrase 6",
+    "keyword phrase 7"
+  ],
+  "bisacCategories": [
+    "FICTION / Fantasy / Epic",
+    "FICTION / Action & Adventure",
+    "FICTION / Science Fiction / Space Opera"
+  ],
+  "targetAudience": "Demographics and comparable bestselling titles (Comp Titles, e.g., 'For fans of Brandon Sanderson and Patrick Rothfuss')",
+  "queryLetter": "A complete, professional literary agent query letter formatted with salutation, hook, synopsis, bio, and sign-off",
+  "printSpecs": {
+    "recommendedTrimSize": "6 x 9 inches (Trade Paperback)",
+    "estimatedPageCount": ${Math.ceil((book.totalWords || 65000) / 250)},
+    "spineWidthInches": ${(Math.ceil((book.totalWords || 65000) / 250) * 0.002252).toFixed(3)},
+    "margins": {
+      "insideGutter": "0.75 in",
+      "outside": "0.5 in",
+      "top": "0.75 in",
+      "bottom": "0.75 in"
+    }
+  }
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: prompt,
+      config: {
+        systemInstruction: AGENT_SYSTEM_PROMPTS.publisher,
+        responseMimeType: "application/json",
+        temperature: 0.5,
+      },
+    });
+
+    const parsed = JSON.parse(response.text || "{}");
+    res.json(parsed);
+  } catch (error: any) {
+    console.error("Publishing kit generation error:", error);
+    res.status(500).json({ error: error.message || "Failed to generate publishing kit." });
+  }
+});
+
+// Illustration & Cover Art Prompt & Generator
+app.post("/api/agents/generate-illustration", async (req, res) => {
+  try {
+    const { prompt, style = "cinematic_digital", aspectRatio = "16:9", sceneContext } = req.body;
+    const ai = getGeminiClient();
+
+    // First enhance the prompt using Gemini 3.7 Flash for stunning visual rendering
+    const enhancedPromptRes = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: `You are an expert Art Director for book covers and high-end literary illustrations.
+Enhance this raw prompt for an illustration: "${prompt}"
+Art Style: ${style} (e.g., epic fantasy oil painting, dark gothic woodcut engraving, cyberpunk concept art, vintage storybook watercolor, cinematic photo-illustration)
+Scene Context: "${sceneContext || ""}"
+Create an ultra-detailed, vivid, atmospheric image prompt with precise lighting, textures, composition, focal depth, color palette, and mood.
+Output ONLY the final image generation prompt text, no quotes or intro.`,
+    });
+
+    const finalImagePrompt = enhancedPromptRes.text?.trim() || prompt;
+
+    // Try generating image with gemini-3.1-flash-lite-image
+    let imageUrl = "";
+    try {
+      const validRatios = ["1:1", "3:4", "4:3", "9:16", "16:9"];
+      const targetRatio = validRatios.includes(aspectRatio) ? aspectRatio : "16:9";
+
+      const imgRes = await ai.models.generateContent({
+        model: "gemini-3.1-flash-lite-image",
+        contents: {
+          parts: [{ text: finalImagePrompt }],
+        },
+        config: {
+          imageConfig: {
+            aspectRatio: targetRatio as any,
+          },
+        },
+      });
+
+      for (const part of imgRes.candidates?.[0]?.content?.parts || []) {
+        if (part.inlineData) {
+          imageUrl = `data:${part.inlineData.mimeType || "image/png"};base64,${part.inlineData.data}`;
+          break;
+        }
+      }
+    } catch (imgError: any) {
+      console.warn("Direct image generation with Gemini image model encountered:", imgError.message);
+    }
+
+    res.json({
+      enhancedPrompt: finalImagePrompt,
+      imageUrl: imageUrl || null,
+      aspectRatio,
+      style,
+    });
+  } catch (error: any) {
+    console.error("Illustration generation error:", error);
+    res.status(500).json({ error: error.message || "Failed to create illustration." });
+  }
+});
+
+// Auto Book Formatter Agent
+app.post("/api/agents/auto-format-text", async (req, res) => {
+  try {
+    const { rawText, preset = "standard_trade", options = {} } = req.body;
+    const ai = getGeminiClient();
+
+    const prompt = `Act as the Typesetting & Manuscript Formatting Sovereign.
+Format and typeset the following chapter text into professional book layout standards for preset "${preset}".
+Rules:
+1. Fix dialogue formatting (proper em-dashes —, dialogue tags, quote punctuation inside quotes).
+2. Insert proper scene breaks (* * *) where time/perspective shifts occur.
+3. Clean up paragraph indents and spacing.
+4. Ensure typographic elegance (curly quotes, ellipses …, en-dashes).
+5. Remove double spaces or awkward markdown anomalies.
+
+Raw Manuscript:
+"""
+${(rawText || "").slice(0, 12000)}
+"""
+
+Output the cleaned, beautifully formatted text directly.`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.7-flash",
+      contents: prompt,
+      config: {
+        systemInstruction: AGENT_SYSTEM_PROMPTS.publisher,
+        temperature: 0.2,
+      },
+    });
+
+    res.json({ formattedText: response.text || rawText });
+  } catch (error: any) {
+    console.error("Auto formatting error:", error);
+    res.status(500).json({ error: error.message || "Formatting failed." });
+  }
+});
+
+// Vite middleware & Production Serving
+async function startServer() {
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`TomeCrafter Server running on port ${PORT}`);
+  });
+}
+
+startServer();
