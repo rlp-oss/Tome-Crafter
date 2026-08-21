@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Navbar, ActiveTab } from "./components/Navbar";
 import { ChapterBuilder } from "./components/ChapterBuilder";
 import { ManuscriptEditor } from "./components/ManuscriptEditor";
@@ -9,10 +9,17 @@ import { LoreCodex } from "./components/LoreCodex";
 import { ArtStudio } from "./components/ArtStudio";
 import { AutoTypesetting } from "./components/AutoTypesetting";
 import { PublishingSuite } from "./components/PublishingSuite";
+import { SocialMediaStudio } from "./components/SocialMediaStudio";
+import { AuthorWebsiteStudio } from "./components/AuthorWebsiteStudio";
+import { AuthorStoreBuilder } from "./components/AuthorStoreBuilder";
+import { SubscriptionManagerTab } from "./components/SubscriptionManagerTab";
+import { TesterConsole } from "./components/TesterConsole";
 import { ExportModal } from "./components/ExportModal";
 import { GoogleDriveSyncModal } from "./components/GoogleDriveSyncModal";
 import { HumanEthicalBadge } from "./components/HumanEthicalBadge";
 import { LandingPage } from "./components/LandingPage";
+import { ProjectHubModal } from "./components/ProjectHubModal";
+import { AutoSaveIndicator, SaveStatus } from "./components/AutoSaveIndicator";
 import { Book } from "./types";
 import { SAMPLE_BOOKS } from "./data/sampleBooks";
 import {
@@ -25,6 +32,8 @@ import {
   Trash2,
   AlertTriangle,
   Cloud,
+  FolderOpen,
+  CheckCircle2,
 } from "lucide-react";
 import { apiService } from "./services/api";
 import {
@@ -32,13 +41,19 @@ import {
   onAuthUserChanged,
   db,
 } from "./services/firebase";
-import { doc, setDoc, getDoc, collection, onSnapshot } from "firebase/firestore";
+import { doc, setDoc } from "firebase/firestore";
 import { User as FirebaseUser } from "firebase/auth";
 
 const STORAGE_KEY = "tomecrafter_books_v1";
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+
+  // Auto-Save Tracking State
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [lastSavedTime, setLastSavedTime] = useState<string | null>(() => {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  });
 
   // Load books from localStorage or fallback to sample books
   const [books, setBooks] = useState<Book[]>(() => {
@@ -64,16 +79,9 @@ export default function App() {
   // Modals & Navigation Views (Landing Page defaults to true on initial load)
   const [showLandingPage, setShowLandingPage] = useState(true);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [showNewBookModal, setShowNewBookModal] = useState(false);
+  const [showProjectModal, setShowProjectModal] = useState(false);
+  const [projectModalTab, setProjectModalTab] = useState<"create" | "library">("create");
   const [showGoogleDriveModal, setShowGoogleDriveModal] = useState(false);
-
-  // New Book Form State
-  const [newBookTitle, setNewBookTitle] = useState("");
-  const [newBookAuthor, setNewBookAuthor] = useState("");
-  const [newBookGenre, setNewBookGenre] = useState("Epic Fantasy");
-  const [newBookTone, setNewBookTone] = useState("atmospheric, tense, rich subtext");
-  const [newBookPremise, setNewBookPremise] = useState("");
-  const [isExpandingPremise, setIsExpandingPremise] = useState(false);
 
   // Test Firestore Connection on Boot
   useEffect(() => {
@@ -110,16 +118,31 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Save books to localStorage
+  // Continuous Auto-Save to localStorage on every change with debounced smooth transition
   useEffect(() => {
+    setSaveStatus("saving");
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
     } catch (e) {
       console.error("Failed to save books to localStorage", e);
+      setSaveStatus("error");
+      return;
     }
+
+    const timer = setTimeout(() => {
+      const formattedTime = new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      setLastSavedTime(formattedTime);
+      setSaveStatus("saved");
+    }, 450);
+
+    return () => clearTimeout(timer);
   }, [books]);
 
-  // Sync active book to Firestore if user is authenticated
+  // Sync active book to Firestore if user is authenticated (in background, non-blocking)
   useEffect(() => {
     if (!currentUser) return;
     const saveToCloud = async () => {
@@ -136,7 +159,7 @@ export default function App() {
           { merge: true }
         );
       } catch (err) {
-        console.warn("Firestore book auto-sync warning:", err);
+        console.warn("Firestore book auto-sync warning (cached locally):", err);
       }
     };
     saveToCloud();
@@ -144,8 +167,14 @@ export default function App() {
 
   const activeBook = books.find((b) => b.id === activeBookId) || books[0] || SAMPLE_BOOKS[0];
 
+  // Update book handler with instant auto-save feedback
   const handleUpdateBook = (updatedBook: Book) => {
-    setBooks((prev) => prev.map((b) => (b.id === updatedBook.id ? updatedBook : b)));
+    setSaveStatus("saving");
+    const timestampedBook = {
+      ...updatedBook,
+      updatedAt: new Date().toISOString(),
+    };
+    setBooks((prev) => prev.map((b) => (b.id === timestampedBook.id ? timestampedBook : b)));
   };
 
   const handleSelectBook = (bookId: string) => {
@@ -160,20 +189,32 @@ export default function App() {
     setActiveTab("editor");
   };
 
-  const handleCreateNewBook = () => {
-    if (!newBookTitle.trim()) return;
+  // Open Project Hub in specific mode
+  const handleOpenProjectHub = (tab: "create" | "library" = "create") => {
+    setProjectModalTab(tab);
+    setShowProjectModal(true);
+  };
+
+  // Create New Book from Hub Modal
+  const handleCreateBook = (newBookData: Partial<Book>) => {
+    const title = newBookData.title?.trim() || "Untitled Masterpiece";
+    const author = newBookData.author?.trim() || (currentUser?.displayName || "Anonymous Author");
+    const genre = newBookData.genre || "Epic Fantasy";
+    const tone = newBookData.tone || "atmospheric, immersive, cinematic";
+    const targetWords = newBookData.targetWordCount || 60000;
+    const premise = newBookData.premise?.trim() || "An untold epic awaiting author craftsmanship.";
 
     const newBook: Book = {
       id: `book-${Date.now()}`,
-      title: newBookTitle.trim(),
-      subtitle: "",
-      author: newBookAuthor.trim() || (currentUser?.displayName || "Anonymous Author"),
-      genre: newBookGenre as any,
-      tone: newBookTone,
-      premise: newBookPremise.trim() || "An untold epic awaiting author craftsmanship.",
-      targetWordCount: 60000,
+      title,
+      subtitle: newBookData.subtitle?.trim() || "",
+      author,
+      genre,
+      tone,
+      premise,
+      targetWordCount: targetWords,
       currentWordCount: 0,
-      targetAudience: "Adult Commercial Fiction",
+      targetAudience: newBookData.targetAudience || "Adult Commercial Fiction",
       coverTitleFont: "Cinzel",
       coverAccentColor: "#d97706",
       chapters: [
@@ -182,29 +223,30 @@ export default function App() {
           number: 1,
           act: "Act I",
           title: "The Threshold",
-          summary: "Opening chapter introducing key tension and character goal.",
+          summary: "Opening chapter introducing key tension, character goal, and inciting disturbance.",
           goal: "Establish normal world and initial inciting disturbance.",
           conflict: "Internal doubt meets external obstacle.",
           cliffhanger: "A discovery that shifts all expectations.",
-          pov: newBookAuthor.trim() || "Third Person",
+          pov: author,
           setting: "Opening Scene",
           targetWords: 3000,
           wordCount: 0,
           content: "",
           status: "draft",
           illustrations: [],
+          footnotes: [],
         },
       ],
       loreEntries: [],
       publishingKit: {
-        commercialTitle: newBookTitle.trim(),
-        catchySubtitle: "",
+        commercialTitle: title,
+        catchySubtitle: newBookData.subtitle?.trim() || "",
         salesBlurb: {
-          hook: "In a world poised on the precipice of change...",
-          body: newBookPremise || "A tale of courage, power, and secrets.",
+          hook: `In a world poised on the precipice of change, ${title} unfolds...`,
+          body: premise,
           callToAction: "Step into the journey.",
         },
-        amazonKeywords: [newBookGenre, "Epic", "Sovereign Fiction", "Adventure"],
+        amazonKeywords: [genre, "Epic", "Sovereign Fiction", "Adventure"],
         bisacCategories: ["FICTION / Fantasy / Epic", "FICTION / Action & Adventure"],
         targetAudience: "Adult Fiction Readers",
         pricingRecommendations: {
@@ -235,7 +277,7 @@ export default function App() {
         includeFrontMatter: true,
         includeBackMatter: true,
         dedicationText: "",
-        copyrightText: `© ${new Date().getFullYear()} ${newBookAuthor || "Author"}. All rights reserved.`,
+        copyrightText: `© ${new Date().getFullYear()} ${author}. All rights reserved.`,
         authorBio: "",
         newsletterLink: "",
         acknowledgments: "",
@@ -247,27 +289,25 @@ export default function App() {
     setBooks((prev) => [newBook, ...prev]);
     setActiveBookId(newBook.id);
     setActiveTab("outline");
-    setShowNewBookModal(false);
-
-    // Reset Form
-    setNewBookTitle("");
-    setNewBookAuthor("");
-    setNewBookPremise("");
+    setShowLandingPage(false);
+    setShowProjectModal(false);
   };
 
-  const handleExpandPremise = async () => {
-    if (!newBookTitle.trim()) return;
-    setIsExpandingPremise(true);
-    try {
-      const generatedPremise = await apiService.generateText({
-        prompt: `You are the Realm Architect. Write a captivating 2-paragraph premise and hook for a ${newBookGenre} book titled "${newBookTitle}". Tone: ${newBookTone}. Highlight central conflict, unique world element, and protagonist dilemma.`,
-      });
-      setNewBookPremise(generatedPremise.trim());
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsExpandingPremise(false);
-    }
+  // Duplicate a book as a reference template
+  const handleDuplicateBook = (bookId: string) => {
+    const sourceBook = books.find((b) => b.id === bookId);
+    if (!sourceBook) return;
+
+    const duplicatedBook: Book = {
+      ...sourceBook,
+      id: `book-${Date.now()}`,
+      title: `${sourceBook.title} (Reference Copy)`,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    setBooks((prev) => [duplicatedBook, ...prev]);
+    setActiveBookId(duplicatedBook.id);
   };
 
   const handleDeleteBook = (bookId: string) => {
@@ -275,7 +315,8 @@ export default function App() {
       alert("You must keep at least one book in your studio library.");
       return;
     }
-    if (window.confirm(`Are you sure you want to delete "${activeBook.title}"?`)) {
+    const targetBook = books.find((b) => b.id === bookId);
+    if (window.confirm(`Are you sure you want to delete "${targetBook?.title || "this project"}"?`)) {
       const remaining = books.filter((b) => b.id !== bookId);
       setBooks(remaining);
       setActiveBookId(remaining[0].id);
@@ -284,10 +325,31 @@ export default function App() {
 
   if (showLandingPage) {
     return (
-      <LandingPage
-        currentUser={currentUser}
-        onEnterStudio={() => setShowLandingPage(false)}
-      />
+      <>
+        <LandingPage
+          currentUser={currentUser}
+          onEnterStudio={() => setShowLandingPage(false)}
+          onOpenProjectModal={handleOpenProjectHub}
+          booksCount={books.length}
+        />
+
+        {/* Project Hub Modal on Landing Page */}
+        <ProjectHubModal
+          isOpen={showProjectModal}
+          onClose={() => setShowProjectModal(false)}
+          books={books}
+          activeBookId={activeBookId}
+          onSelectBook={(bookId) => {
+            handleSelectBook(bookId);
+            setShowLandingPage(false);
+          }}
+          onCreateBook={handleCreateBook}
+          onDuplicateBook={handleDuplicateBook}
+          onDeleteBook={handleDeleteBook}
+          initialTab={projectModalTab}
+          authorDefaultName={currentUser?.displayName || "Anonymous Author"}
+        />
+      </>
     );
   }
 
@@ -300,10 +362,14 @@ export default function App() {
         activeTab={activeTab}
         onSelectBook={handleSelectBook}
         onSelectTab={setActiveTab}
-        onOpenNewBookModal={() => setShowNewBookModal(true)}
+        onOpenNewBookModal={() => handleOpenProjectHub("create")}
+        onOpenProjectHub={() => handleOpenProjectHub("library")}
         onOpenExportModal={() => setShowExportModal(true)}
         onOpenGoogleDriveModal={() => setShowGoogleDriveModal(true)}
         onOpenLandingPage={() => setShowLandingPage(true)}
+        saveStatus={saveStatus}
+        lastSavedTime={lastSavedTime}
+        isCloudSynced={!!currentUser}
       />
 
       {/* Main Workspace Stage */}
@@ -347,6 +413,8 @@ export default function App() {
             book={activeBook}
             onUpdateBook={handleUpdateBook}
             onNavigateToEditor={handleNavigateToEditor}
+            onNavigateToTab={setActiveTab}
+            onOpenExportModal={() => setShowExportModal(true)}
           />
         )}
 
@@ -373,16 +441,48 @@ export default function App() {
             onOpenExportModal={() => setShowExportModal(true)}
           />
         )}
+
+        {activeTab === "social" && (
+          <SocialMediaStudio book={activeBook} />
+        )}
+
+        {activeTab === "website" && (
+          <AuthorWebsiteStudio book={activeBook} />
+        )}
+
+        {activeTab === "store" && (
+          <AuthorStoreBuilder
+            activeBook={activeBook}
+            onNavigateTab={setActiveTab}
+          />
+        )}
+
+        {activeTab === "subscription" && (
+          <SubscriptionManagerTab
+            onNavigateTab={setActiveTab}
+          />
+        )}
+
+        {activeTab === "testers" && (
+          <TesterConsole />
+        )}
       </main>
 
-      {/* Footer info bar with Real-time Word Count Progress Bar */}
+      {/* Footer info bar with Real-time Word Count Progress Bar & Auto-Save Tracker */}
       <footer className="border-t border-stone-800/80 bg-stone-950/90 py-3.5 px-4 sm:px-6 text-xs text-stone-400 flex flex-col lg:flex-row items-center justify-between gap-4 sticky bottom-0 z-30 backdrop-blur-md">
-        {/* Left Section: Brand & Ethical Badge */}
+        {/* Left Section: Brand, Project Reference & Ethical Badge */}
         <div className="flex items-center space-x-3 w-full lg:w-auto justify-between lg:justify-start">
-          <div className="flex items-center space-x-2 shrink-0">
+          <div
+            onClick={() => handleOpenProjectHub("library")}
+            className="flex items-center space-x-2 shrink-0 cursor-pointer hover:text-amber-300 transition-colors"
+            title="Click to reference or switch projects"
+          >
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <span className="font-serif font-medium text-stone-200">
               {activeBook.title}
+            </span>
+            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-stone-800 text-stone-400 border border-stone-700">
+              {activeBook.genre}
             </span>
           </div>
 
@@ -464,18 +564,26 @@ export default function App() {
           );
         })()}
 
-        {/* Right Section: Status & Actions */}
-        <div className="flex items-center space-x-4 text-stone-400 shrink-0 w-full lg:w-auto justify-between lg:justify-end">
-          {currentUser && (
-            <div className="flex items-center space-x-1.5 text-emerald-400 text-[11px]">
-              <Cloud className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Cloud Synced</span>
-            </div>
-          )}
-          <span className="text-[11px] text-stone-400 hidden sm:inline">
-            {activeBook.chapters.length} {activeBook.chapters.length === 1 ? "Chapter" : "Chapters"}
-          </span>
+        {/* Right Section: Continuous Auto-Save Status & Actions */}
+        <div className="flex items-center space-x-3 text-stone-400 shrink-0 w-full lg:w-auto justify-between lg:justify-end">
+          {/* Live Auto-Save Indicator */}
+          <AutoSaveIndicator
+            status={saveStatus}
+            lastSavedTime={lastSavedTime}
+            isCloudSynced={!!currentUser}
+          />
+
+          <button
+            onClick={() => handleOpenProjectHub("library")}
+            className="flex items-center space-x-1 text-stone-400 hover:text-amber-300 transition-colors text-[11px]"
+            title="Browse all projects"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Projects ({books.length})</span>
+          </button>
+
           <span className="hidden sm:inline text-stone-700">•</span>
+
           <button
             onClick={() => handleDeleteBook(activeBook.id)}
             className="text-stone-500 hover:text-rose-400 flex items-center space-x-1 transition-colors text-[11px]"
@@ -500,122 +608,19 @@ export default function App() {
         />
       )}
 
-      {/* New Book Creation Modal */}
-      {showNewBookModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-stone-900 border border-stone-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between border-b border-stone-800 pb-3">
-              <div className="flex items-center space-x-2">
-                <span className="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                  <Sparkles className="w-5 h-5" />
-                </span>
-                <h2 className="font-serif font-bold text-xl text-stone-100">
-                  Forge New Masterpiece
-                </h2>
-              </div>
-              <button
-                onClick={() => setShowNewBookModal(false)}
-                className="text-stone-400 hover:text-stone-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="block text-stone-300 font-medium mb-1">Book Title *</label>
-                <input
-                  type="text"
-                  value={newBookTitle}
-                  onChange={(e) => setNewBookTitle(e.target.value)}
-                  placeholder="e.g. The Silver Spire Chronicles"
-                  className="w-full px-3 py-2 rounded-xl bg-stone-950 border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-stone-300 font-medium mb-1">Author Name</label>
-                  <input
-                    type="text"
-                    value={newBookAuthor}
-                    onChange={(e) => setNewBookAuthor(e.target.value)}
-                    placeholder="Your Name / Pen Name"
-                    className="w-full px-3 py-2 rounded-xl bg-stone-950 border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-stone-300 font-medium mb-1">Genre</label>
-                  <select
-                    value={newBookGenre}
-                    onChange={(e) => setNewBookGenre(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-stone-950 border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-500"
-                  >
-                    <option value="Epic Fantasy">Epic Fantasy</option>
-                    <option value="Sci-Fi & Cyberpunk">Sci-Fi & Cyberpunk</option>
-                    <option value="Mystery & Thriller">Mystery & Thriller</option>
-                    <option value="Historical Fiction">Historical Fiction</option>
-                    <option value="Romance & Drama">Romance & Drama</option>
-                    <option value="Horror & Gothic">Horror & Gothic</option>
-                    <option value="Non-Fiction & Self-Help">Non-Fiction & Self-Help</option>
-                    <option value="Young Adult">Young Adult</option>
-                    <option value="Poetry & Anthology">Poetry & Anthology</option>
-                    <option value="Children's Illustrated">Children's Illustrated</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-stone-300 font-medium mb-1">Tone & Aesthetic</label>
-                <input
-                  type="text"
-                  value={newBookTone}
-                  onChange={(e) => setNewBookTone(e.target.value)}
-                  placeholder="e.g. grimdark, poetic, humorous, fast-paced"
-                  className="w-full px-3 py-2 rounded-xl bg-stone-950 border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-stone-300 font-medium">Core Premise & Hook</label>
-                  <button
-                    onClick={handleExpandPremise}
-                    disabled={!newBookTitle.trim() || isExpandingPremise}
-                    className="text-[11px] text-amber-400 hover:text-amber-300 flex items-center space-x-1 disabled:opacity-40"
-                  >
-                    <Wand2 className="w-3 h-3" />
-                    <span>{isExpandingPremise ? "Generating..." : "AI Generate Premise"}</span>
-                  </button>
-                </div>
-                <textarea
-                  value={newBookPremise}
-                  onChange={(e) => setNewBookPremise(e.target.value)}
-                  placeholder="Describe the main conflict, world background, or core mystery..."
-                  rows={3}
-                  className="w-full px-3 py-2 rounded-xl bg-stone-950 border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-stone-800">
-              <button
-                onClick={() => setShowNewBookModal(false)}
-                className="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleCreateNewBook}
-                disabled={!newBookTitle.trim()}
-                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs disabled:opacity-40 transition-colors shadow-lg shadow-amber-500/20"
-              >
-                Begin Manuscript
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Project Creation & Reference Hub Modal */}
+      <ProjectHubModal
+        isOpen={showProjectModal}
+        onClose={() => setShowProjectModal(false)}
+        books={books}
+        activeBookId={activeBookId}
+        onSelectBook={handleSelectBook}
+        onCreateBook={handleCreateBook}
+        onDuplicateBook={handleDuplicateBook}
+        onDeleteBook={handleDeleteBook}
+        initialTab={projectModalTab}
+        authorDefaultName={currentUser?.displayName || "Anonymous Author"}
+      />
     </div>
   );
 }

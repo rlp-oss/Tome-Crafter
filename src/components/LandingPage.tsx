@@ -32,11 +32,15 @@ import { signInWithGoogle, logOut } from "../services/firebase";
 interface LandingPageProps {
   currentUser: FirebaseUser | null;
   onEnterStudio: () => void;
+  onOpenProjectModal?: (tab?: "create" | "library") => void;
+  booksCount?: number;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   currentUser,
   onEnterStudio,
+  onOpenProjectModal,
+  booksCount = 1,
 }) => {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -239,15 +243,35 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          {/* Primary CTA & Gmail Sign Up / Sign In Block */}
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+          {/* Primary CTA & Project Creation / Launch Block */}
+          <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3.5 flex-wrap">
+            {onOpenProjectModal && (
+              <button
+                onClick={() => onOpenProjectModal("create")}
+                className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-sm flex items-center justify-center space-x-2 shadow-xl shadow-amber-950/50 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Create New Project</span>
+              </button>
+            )}
+
+            {onOpenProjectModal && (
+              <button
+                onClick={() => onOpenProjectModal("library")}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-200 font-semibold text-sm flex items-center justify-center space-x-2 transition-all shadow-md"
+              >
+                <BookOpen className="w-4 h-4 text-amber-400" />
+                <span>Reference Projects ({booksCount})</span>
+              </button>
+            )}
+
             {!currentUser ? (
               <button
                 onClick={handleGoogleSignIn}
                 disabled={authLoading}
-                className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-white hover:bg-stone-100 text-stone-900 font-bold text-sm flex items-center justify-center space-x-3 shadow-xl transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white hover:bg-stone-100 text-stone-900 font-bold text-sm flex items-center justify-center space-x-2.5 shadow-xl transition-all hover:scale-105 active:scale-95 cursor-pointer"
               >
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" viewBox="0 0 24 24">
                   <path
                     fill="#EA4335"
                     d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.4l3.7 2.9C6.5 7.4 9 5 12 5z"
@@ -265,25 +289,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.3L1.9 16c1.8 3.8 5.6 7 10.1 7z"
                   />
                 </svg>
-                <span>{authLoading ? "Signing In with Google..." : "Sign Up / Sign In with Google (Gmail)"}</span>
+                <span>{authLoading ? "Connecting..." : "Sign In with Google"}</span>
               </button>
             ) : (
               <button
                 onClick={onEnterStudio}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-sm flex items-center justify-center space-x-2 shadow-xl shadow-amber-950/50 transition-all hover:scale-105 active:scale-95"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-200 font-medium text-sm flex items-center justify-center space-x-2 transition-colors"
               >
                 <span>Launch Studio ({currentUser.displayName || currentUser.email?.split("@")[0]})</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
-
-            <button
-              onClick={onEnterStudio}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-200 font-medium text-sm flex items-center justify-center space-x-2 transition-colors"
-            >
-              <span>Explore as Guest</span>
-              <ChevronRight className="w-4 h-4 text-stone-400" />
-            </button>
           </div>
 
           {authError && (

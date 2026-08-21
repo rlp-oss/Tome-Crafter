@@ -29,12 +29,19 @@ import {
   Plus,
   Trash2,
   ExternalLink,
+  Zap,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Share2,
 } from "lucide-react";
 import { Book, Chapter, ChapterIllustration, CritiqueResult, FootnoteReference, FactVerificationResult } from "../types";
 import { apiService } from "../services/api";
 import { FocusModeEditor } from "./FocusModeEditor";
 import { ReadabilityBadge } from "./ReadabilityBadge";
 import { OriginalityMeter } from "./OriginalityMeter";
+import { FootnoteVerificationSuite } from "./FootnoteVerificationSuite";
+import { SubstackArticleModal } from "./SubstackArticleModal";
 
 interface ManuscriptEditorProps {
   book: Book;
@@ -84,6 +91,9 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
   const [artPlacement, setArtPlacement] = useState<"header" | "inline" | "fullpage" | "tail">("header");
   const [isGeneratingArt, setIsGeneratingArt] = useState(false);
 
+  // Substack Article Generator State
+  const [isSubstackModalOpen, setIsSubstackModalOpen] = useState(false);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Sync content when chapter changes
@@ -123,6 +133,26 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
   const nextChapter =
     currentChapterIndex < book.chapters.length - 1 ? book.chapters[currentChapterIndex + 1] : null;
 
+  // Footnote and attribution safety metrics
+  const chapterAlertCount = (activeChapter?.footnotes || []).filter(
+    (fn) =>
+      fn.verificationStatus === "author_attribution_alert" ||
+      fn.verificationStatus === "hallucination_warning" ||
+      fn.isAttributedToCurrentUser
+  ).length;
+
+  const totalBookAlertCount = book.chapters.reduce(
+    (acc, ch) =>
+      acc +
+      (ch.footnotes || []).filter(
+        (fn) =>
+          fn.verificationStatus === "author_attribution_alert" ||
+          fn.verificationStatus === "hallucination_warning" ||
+          fn.isAttributedToCurrentUser
+      ).length,
+    0
+  );
+
   // Insert formatted text at cursor
   const insertTextAtCursor = (prefix: string, suffix: string = "") => {
     if (!textareaRef.current) return;
@@ -145,6 +175,54 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
   };
 
   // AI Actions with Realm Masters
+  const handleDraftFullChapterFromOutline = async () => {
+    if (!activeChapter) return;
+    setIsAiLoading(true);
+    setAiLoadingMessage(`Drafting Chapter ${activeChapter.number}: ${activeChapter.title} from outline & footnotes...`);
+
+    try {
+      const allOutlines = book.chapters.map((c) => ({
+        number: c.number,
+        title: c.title,
+        summary: c.summary,
+      }));
+
+      const res = await apiService.compileChapterProse({
+        bookContext: {
+          title: book.title,
+          genre: book.genre,
+          tone: book.tone,
+          premise: book.premise,
+          author: book.author,
+        },
+        chapter: {
+          number: activeChapter.number,
+          title: activeChapter.title,
+          summary: activeChapter.summary,
+          goal: activeChapter.goal,
+          conflict: activeChapter.conflict,
+          cliffhanger: activeChapter.cliffhanger,
+          pov: activeChapter.pov,
+          setting: activeChapter.setting,
+          targetWords: activeChapter.targetWords || 2000,
+          footnotes: activeChapter.footnotes || [],
+        },
+        allChaptersOutline: allOutlines,
+        targetWordCount: activeChapter.targetWords || 2000,
+      });
+
+      if (res.text) {
+        handleContentChange(res.text);
+        setAiNotification(`✨ Chapter ${activeChapter.number} compiled successfully (${res.wordCount.toLocaleString()} words).`);
+        setTimeout(() => setAiNotification(null), 4500);
+      }
+    } catch (err: any) {
+      alert("Prose drafting encountered an error: " + err.message);
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
+
   const handleContinueWriting = async () => {
     if (!activeChapter) return;
     setIsAiLoading(true);
@@ -534,8 +612,29 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
           </div>
         </div>
 
-        {/* Right: Chapter Word Count, Reading Time, Originality & Focus Mode Toggle */}
+        {/* Right: Chapter Word Count, Reading Time, Footnote Protection, Originality & Focus Mode Toggle */}
         <div className="flex items-center space-x-2 sm:space-x-3 text-xs text-stone-400 flex-wrap gap-y-2">
+          {/* Footnote Attribution Shield Button */}
+          {totalBookAlertCount > 0 ? (
+            <button
+              onClick={() => setSideDrawerTab("footnotes")}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/50 text-xs font-bold animate-pulse cursor-pointer shadow-md shadow-rose-950/40"
+              title="Click to inspect and fix false author attribution citations"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+              <span>{totalBookAlertCount} Attribution Alert{totalBookAlertCount > 1 ? "s" : ""}</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => setSideDrawerTab("footnotes")}
+              className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-800 text-xs transition-colors cursor-pointer"
+              title="Footnote & Citation Provenance Verifier"
+            >
+              <Shield className="w-3.5 h-3.5 text-amber-400" />
+              <span>Citations ({activeChapter.footnotes?.length || 0})</span>
+            </button>
+          )}
+
           {/* Compact Originality Meter Pill */}
           <button
             onClick={() => onNavigateToTab("publishing")}
@@ -555,6 +654,15 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
             <Clock className="w-3.5 h-3.5 text-amber-400" />
             <span>~{readingTimeMins} min read</span>
           </div>
+
+          <button
+            onClick={() => setIsSubstackModalOpen(true)}
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 hover:from-orange-500/30 hover:to-amber-500/30 text-orange-300 border border-orange-500/40 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+            title="Generate Substack Article & Deep Dive for this Chapter"
+          >
+            <Share2 className="w-3.5 h-3.5 text-orange-400" />
+            <span>Generate Substack Article</span>
+          </button>
 
           <button
             id="focus-mode-toggle-btn"
@@ -624,6 +732,17 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
             {/* Realm Masters AI Action Buttons */}
             <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
               <button
+                type="button"
+                onClick={handleDraftFullChapterFromOutline}
+                disabled={isAiLoading}
+                className="flex items-center space-x-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-stone-950 font-bold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                title="Draft full prose for this chapter from outline beats and citations"
+              >
+                <Zap className="w-3.5 h-3.5 text-stone-950" />
+                <span>{content.trim() ? "⚡ Re-Draft Chapter" : "✨ Draft Full Chapter"}</span>
+              </button>
+
+              <button
                 onClick={handleContinueWriting}
                 disabled={isAiLoading}
                 className="flex items-center space-x-1.5 px-3 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-medium transition-all"
@@ -631,6 +750,15 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
               >
                 <Feather className="w-3.5 h-3.5" />
                 <span>Continue Scene</span>
+              </button>
+
+              <button
+                onClick={() => setIsSubstackModalOpen(true)}
+                className="flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 border border-orange-500/30 text-xs font-medium transition-colors"
+                title="Generate Substack Companion Article"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Substack Article</span>
               </button>
 
               <button
@@ -737,11 +865,34 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
             </div>
 
             {/* Writing Textarea with rich font styling */}
+            {!content.trim() && (
+              <div className="mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex items-start space-x-3">
+                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-amber-300">Chapter blueprint is ready to draft</p>
+                    <p className="text-stone-300 mt-0.5 line-clamp-2">
+                      {activeChapter.summary || "No summary specified. You can draft directly from the outline & tone."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDraftFullChapterFromOutline}
+                  disabled={isAiLoading}
+                  className="shrink-0 flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-stone-950 font-bold text-xs shadow-md transition-all cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Draft Full Chapter</span>
+                </button>
+              </div>
+            )}
+
             <textarea
               ref={textareaRef}
               value={content}
               onChange={(e) => handleContentChange(e.target.value)}
-              placeholder="The scene begins here... Let the story flow, or click 'Continue Scene' to co-write with Lady Seraphina."
+              placeholder="The scene begins here... Let the story flow, or click 'Draft Full Chapter' to generate the initial prose draft."
               rows={22}
               className="w-full bg-transparent border-0 text-stone-200 text-base sm:text-lg leading-relaxed font-serif focus:outline-none resize-y placeholder-stone-600"
               style={{
@@ -801,10 +952,13 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
                   : "text-stone-400 hover:text-stone-200"
               }`}
             >
+              <Shield className="w-3.5 h-3.5" />
               <span>Cite</span>
-              {activeChapter.footnotes && activeChapter.footnotes.length > 0 && (
+              {chapterAlertCount > 0 ? (
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" title="Attribution Alert" />
+              ) : activeChapter.footnotes && activeChapter.footnotes.length > 0 ? (
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              )}
+              ) : null}
             </button>
             <button
               onClick={() => setSideDrawerTab("codex")}
@@ -891,166 +1045,14 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
               </div>
             )}
 
-            {/* Tab: Footnotes & Fact Verification */}
+            {/* Tab: Footnotes & Citation Verification Suite */}
             {sideDrawerTab === "footnotes" && (
-              <div className="space-y-4">
-                {/* Live Claim Verification Box */}
-                <div className="p-3 rounded-xl bg-stone-950 border border-amber-500/30 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-1.5 text-amber-400 font-bold text-[11px]">
-                      <Globe className="w-3.5 h-3.5" />
-                      <span>Google Search Fact Verifier</span>
-                    </div>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                      Live Grounding
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-stone-300">
-                    Test historical accuracy, scientific dates, or lore facts against live web search before citing.
-                  </p>
-                  <div className="space-y-2">
-                    <input
-                      type="text"
-                      value={claimToVerify}
-                      onChange={(e) => setClaimToVerify(e.target.value)}
-                      placeholder="e.g. Damascus steel metallurgy in 12th century..."
-                      className="w-full rounded-lg bg-stone-900 border border-stone-800 text-stone-200 px-2.5 py-1.5 text-xs focus:border-amber-500 focus:outline-none"
-                      onKeyDown={(e) => e.key === "Enter" && handleVerifyClaim()}
-                    />
-                    <button
-                      onClick={handleVerifyClaim}
-                      disabled={isVerifyingClaim || !claimToVerify.trim()}
-                      className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs flex items-center justify-center space-x-1.5 disabled:opacity-50 transition-colors"
-                    >
-                      {isVerifyingClaim ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>Searching with Google...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Search className="w-3.5 h-3.5" />
-                          <span>Verify with Google</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Verification Results */}
-                  {claimVerificationResult && (
-                    <div className="mt-3 p-2.5 rounded-lg bg-stone-900 border border-stone-800 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            claimVerificationResult.verified
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                              : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                          }`}
-                        >
-                          {claimVerificationResult.verified ? "✓ Verified Fact" : "⚠ Disputed / Nuanced"}
-                        </span>
-                        <span className="text-[10px] font-mono text-stone-400">
-                          {claimVerificationResult.confidence}% confidence
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-stone-300 leading-relaxed">
-                        {claimVerificationResult.explanation}
-                      </p>
-                      {claimVerificationResult.sources && claimVerificationResult.sources.length > 0 && (
-                        <div className="space-y-1">
-                          <div className="text-[9px] uppercase font-mono text-stone-400 font-bold">Sources:</div>
-                          {claimVerificationResult.sources.slice(0, 2).map((s, idx) => (
-                            <a
-                              key={idx}
-                              href={s.uri}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[10px] text-amber-400 hover:underline flex items-center space-x-1 truncate block"
-                            >
-                              <ExternalLink className="w-2.5 h-2.5 inline shrink-0" />
-                              <span className="truncate">{s.title || s.uri}</span>
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                      <button
-                        onClick={handleAddVerifiedFootnote}
-                        className="w-full mt-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs flex items-center justify-center space-x-1"
-                      >
-                        <Bookmark className="w-3 h-3" />
-                        <span>Insert Footnote [^{ (activeChapter.footnotes?.length || 0) + 1 }] to Text</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Chapter Footnotes List */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-stone-300">
-                    <span className="font-semibold text-xs flex items-center space-x-1.5">
-                      <Bookmark className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Chapter References ({activeChapter.footnotes?.length || 0})</span>
-                    </span>
-                    <button
-                      onClick={() => handleAddManualFootnote("Author Citation", "Custom reference details...")}
-                      className="text-amber-400 hover:text-amber-300 text-[11px] flex items-center space-x-1"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>+ Manual</span>
-                    </button>
-                  </div>
-
-                  {(!activeChapter.footnotes || activeChapter.footnotes.length === 0) ? (
-                    <div className="text-center py-6 text-stone-500 text-xs italic bg-stone-950 rounded-xl border border-stone-800/60 p-4">
-                      No footnotes in this chapter yet. Use the Google Fact Verifier above to ground your text or use the Idea Builder to generate citations.
-                    </div>
-                  ) : (
-                    activeChapter.footnotes.map((fn, idx) => (
-                      <div
-                        key={fn.id || idx}
-                        className="p-3 rounded-xl bg-stone-950 border border-stone-800 hover:border-stone-700 transition-colors space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-2">
-                            <span className="font-mono text-[10px] text-amber-400 font-bold px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30">
-                              {fn.marker || `[^${idx + 1}]`}
-                            </span>
-                            <span className="font-semibold text-stone-200 text-xs">{fn.title}</span>
-                          </div>
-                          <div className="flex items-center space-x-1">
-                            <button
-                              onClick={() => insertTextAtCursor(` ${fn.marker || `[^${idx + 1}]`}`)}
-                              title="Insert marker at cursor"
-                              className="px-1.5 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 text-[10px] font-mono"
-                            >
-                              Insert
-                            </button>
-                            <button
-                              onClick={() => handleDeleteFootnote(fn.id)}
-                              className="text-stone-400 hover:text-rose-400 p-1"
-                              title="Delete footnote"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <p className="text-[11px] text-stone-400 leading-relaxed">{fn.description}</p>
-
-                        <div className="flex items-center justify-between text-[10px] text-stone-400 pt-1 border-t border-stone-900">
-                          <span className="truncate max-w-[180px]">{fn.sourceName}</span>
-                          {fn.verifiedWithGoogle && (
-                            <span className="text-emerald-400 font-mono flex items-center space-x-0.5">
-                              <CheckCircle className="w-2.5 h-2.5" />
-                              <span>Verified</span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+              <FootnoteVerificationSuite
+                book={book}
+                activeChapter={activeChapter}
+                onUpdateBook={onUpdateBook}
+                onInsertMarkerAtCursor={(marker) => insertTextAtCursor(marker)}
+              />
             )}
 
             {/* Tab 2: World Codex Quick Reference */}
@@ -1176,17 +1178,36 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
                         ))}
                       </div>
                     )}
+                    {/* Quick Link to Full Council Suite */}
+                    <div className="pt-2 border-t border-stone-800">
+                      <button
+                        onClick={() => onNavigateToTab("council")}
+                        className="w-full py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-medium flex items-center justify-center space-x-1.5 transition-colors"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Open Full Council Polish Pipeline →</span>
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="text-center py-8 space-y-3">
                     <CheckCircle className="w-8 h-8 text-stone-600 mx-auto" />
                     <p className="text-stone-400">No active audit for this chapter.</p>
-                    <button
-                      onClick={handleEditorialCritique}
-                      className="px-3 py-1.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/40 text-xs font-medium"
-                    >
-                      Run Inquisitor Audit
-                    </button>
+                    <div className="flex flex-col gap-2 max-w-xs mx-auto">
+                      <button
+                        onClick={handleEditorialCritique}
+                        className="px-3 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/40 text-xs font-medium"
+                      >
+                        Run Inquisitor Audit
+                      </button>
+                      <button
+                        onClick={() => onNavigateToTab("council")}
+                        className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-medium flex items-center justify-center space-x-1"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>Realm Council Chapter Polish</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1331,6 +1352,16 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Substack Article Modal */}
+      {activeChapter && (
+        <SubstackArticleModal
+          isOpen={isSubstackModalOpen}
+          onClose={() => setIsSubstackModalOpen(false)}
+          book={book}
+          chapter={activeChapter}
+        />
       )}
     </div>
   );
