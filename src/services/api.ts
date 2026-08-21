@@ -229,4 +229,53 @@ export const apiService = {
     });
     return res.text;
   },
+
+  // Audit Originality Meter & H.U.M.A.N. Ethical Attribution
+  async auditOriginality(params: {
+    title: string;
+    author: string;
+    sampleText?: string;
+    taggedAuthors?: any[];
+    targetScoreOverride?: number;
+  }): Promise<any> {
+    const res = await fetch("/api/royalties/audit-originality", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || "Failed to audit originality.");
+    }
+    return res.json();
+  },
+
+  // Submit Micro-Royalties via H.U.M.A.N. Badge & Stripe Sandbox
+  async submitMicroRoyalties(params: {
+    bookTitle: string;
+    authorName: string;
+    originalityScore: number;
+    totalPoolAmount?: number;
+    taggedAuthors?: any[];
+  }): Promise<any> {
+    const res = await fetch("/api/royalties/submit-micro-royalties", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || "Failed to submit micro-royalties.");
+    }
+    return res.json();
+  },
+
+  // Get Micro-Royalty Ledger
+  async getRoyaltyLedger(): Promise<{ ledger: any[] }> {
+    const res = await fetch("/api/royalties/ledger");
+    if (!res.ok) {
+      throw new Error("Failed to fetch royalty ledger.");
+    }
+    return res.json();
+  },
 };

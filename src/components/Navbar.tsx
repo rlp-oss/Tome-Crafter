@@ -16,7 +16,7 @@ import {
   HardDrive,
 } from "lucide-react";
 import { Book } from "../types";
-import { AppHeaderEthicalBadge } from "./HumanEthicalBadge";
+import { HumanEthicalBadge } from "./HumanEthicalBadge";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 
 export type ActiveTab =
@@ -39,6 +39,7 @@ interface NavbarProps {
   onOpenNewBookModal: () => void;
   onOpenExportModal: () => void;
   onOpenGoogleDriveModal?: () => void;
+  onOpenLandingPage?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -50,6 +51,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenNewBookModal,
   onOpenExportModal,
   onOpenGoogleDriveModal,
+  onOpenLandingPage,
 }) => {
   const [dropdownOpen, setDropdownOpen] = React.useState(false);
 
@@ -78,13 +80,17 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Brand */}
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-900/30 text-stone-950 font-serif font-bold text-xl">
+          <div
+            onClick={onOpenLandingPage}
+            className={`flex items-center space-x-3 ${onOpenLandingPage ? "cursor-pointer group" : ""}`}
+            title={onOpenLandingPage ? "View TomeCrafter Landing Page & H.U.M.A.N. Info" : undefined}
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-900/30 text-stone-950 font-serif font-bold text-xl group-hover:scale-105 transition-transform">
               𝔗
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-serif font-bold text-lg tracking-wide text-amber-400">
+                <span className="font-serif font-bold text-lg tracking-wide text-amber-400 group-hover:text-amber-300 transition-colors">
                   TomeCrafter
                 </span>
                 <span className="text-[10px] uppercase tracking-wider font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -160,9 +166,31 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Actions & Integration Center */}
           <div className="flex items-center space-x-2 sm:space-x-3">
             {/* H.U.M.A.N. Ethical Badge in Header on large screens */}
-            <div className="hidden xl:block">
-              <AppHeaderEthicalBadge />
+            <div className="hidden lg:block">
+              <HumanEthicalBadge
+                appId="tomecrafter-ai-book-studio"
+                appName="Tome Crafter"
+                cleanroomId="FT-ETHIC-TOMECRAFTER-2026"
+                c2paManifestHash={activeBook.originalityReport?.c2paManifestHash || "0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b"}
+                originalityScore={activeBook.originalityReport?.score ?? 100}
+                authorName={activeBook.author}
+                taggedAuthorsCount={activeBook.originalityReport?.taggedAuthors?.length ?? 0}
+                onOpenOriginalityConsole={() => onSelectTab("publishing")}
+                theme="natural-olive"
+              />
             </div>
+
+            {/* Landing Page Overview Link */}
+            {onOpenLandingPage && (
+              <button
+                onClick={onOpenLandingPage}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-700 text-xs font-medium transition-colors"
+                title="View TomeCrafter Landing Page & H.U.M.A.N. Info"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Overview</span>
+              </button>
+            )}
 
             {/* Google Drive Sync Button */}
             {onOpenGoogleDriveModal && (

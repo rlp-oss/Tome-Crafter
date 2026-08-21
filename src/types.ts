@@ -193,6 +193,52 @@ export interface FormattingSettings {
   acknowledgments: string;
 }
 
+export interface TaggedAuthorRoyalty {
+  id: string;
+  name: string;
+  role: "Influenced By" | "Co-Author" | "Sampled Text" | "Stylistic Homage" | "Lore Contributor";
+  sharePercentage: number; // e.g. 10 (%)
+  workReferenced?: string; // e.g. "Dune / Frank Herbert"
+  stripeAccountId?: string; // e.g. "acct_test_12345"
+  walletAddress?: string;
+  payoutStatus?: "Active" | "Pending" | "Verified";
+  totalMicroRoyaltiesReceived?: number;
+}
+
+export interface MicroRoyaltyTransaction {
+  id: string;
+  timestamp: string;
+  recipientName: string;
+  recipientAccount: string;
+  amount: number; // in USD
+  sharePercent: number;
+  bookTitle: string;
+  originalityScore: number;
+  status: "Completed (Stripe Sandbox)" | "Verified On-Chain (C2PA)" | "Pending";
+  txHash: string;
+  badgeCertificationId: string;
+}
+
+export interface OriginalityReport {
+  score: number; // 0 - 100
+  authorSharePercent: number; // e.g. 100 if score == 100, or score if split
+  copyrightStatus: "Certified 100% Original (AI-Assisted Human Author)" | "Split Multi-Author Royalty Attribution";
+  c2paManifestHash: string;
+  humanBadgeRoyaltyTier: "Gold Standard (100% Direct Author Payout)" | "Cleanroom Multi-Attribution (Micro-Royalty Split)";
+  is100PercentOriginal: boolean;
+  totalMicroRoyaltiesSubmitted: number;
+  taggedAuthors: TaggedAuthorRoyalty[];
+  recentTransactions: MicroRoyaltyTransaction[];
+  breakdown: {
+    originalHumanVoice: number; // percentage
+    aiSynthesisNovelty: number; // percentage
+    stylisticHomageSimilarity: number; // percentage
+    referencedTextPercent: number; // percentage
+  };
+  analysisNotes: string;
+  lastAuditedAt?: string;
+}
+
 export interface Book {
   id: string;
   title: string;
@@ -211,6 +257,7 @@ export interface Book {
   loreEntries: LoreEntry[];
   publishingKit: PublishingKit;
   formattingSettings: FormattingSettings;
+  originalityReport?: OriginalityReport;
   createdAt: string;
   updatedAt: string;
 }

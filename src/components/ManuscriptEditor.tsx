@@ -34,6 +34,7 @@ import { Book, Chapter, ChapterIllustration, CritiqueResult, FootnoteReference, 
 import { apiService } from "../services/api";
 import { FocusModeEditor } from "./FocusModeEditor";
 import { ReadabilityBadge } from "./ReadabilityBadge";
+import { OriginalityMeter } from "./OriginalityMeter";
 
 interface ManuscriptEditorProps {
   book: Book;
@@ -533,8 +534,17 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
           </div>
         </div>
 
-        {/* Right: Chapter Word Count, Reading Time & Focus Mode Toggle */}
-        <div className="flex items-center space-x-3 text-xs text-stone-400">
+        {/* Right: Chapter Word Count, Reading Time, Originality & Focus Mode Toggle */}
+        <div className="flex items-center space-x-2 sm:space-x-3 text-xs text-stone-400 flex-wrap gap-y-2">
+          {/* Compact Originality Meter Pill */}
+          <button
+            onClick={() => onNavigateToTab("publishing")}
+            className="hover:opacity-90 transition-opacity"
+            title="Click to view Originality Audit & H.U.M.A.N. Royalty Vault"
+          >
+            <OriginalityMeter compact book={book} onUpdateBook={onUpdateBook} />
+          </button>
+
           <div className="flex items-center space-x-2 bg-stone-900 px-3 py-1.5 rounded-xl border border-stone-800 font-mono">
             <span className="text-stone-200 font-bold">{chapterWords.toLocaleString()}</span>
             <span>/ {targetWords.toLocaleString()} w</span>

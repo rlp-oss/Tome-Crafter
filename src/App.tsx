@@ -11,7 +11,8 @@ import { AutoTypesetting } from "./components/AutoTypesetting";
 import { PublishingSuite } from "./components/PublishingSuite";
 import { ExportModal } from "./components/ExportModal";
 import { GoogleDriveSyncModal } from "./components/GoogleDriveSyncModal";
-import { AppHeaderEthicalBadge } from "./components/HumanEthicalBadge";
+import { HumanEthicalBadge } from "./components/HumanEthicalBadge";
+import { LandingPage } from "./components/LandingPage";
 import { Book } from "./types";
 import { SAMPLE_BOOKS } from "./data/sampleBooks";
 import {
@@ -60,7 +61,8 @@ export default function App() {
     undefined
   );
 
-  // Modals
+  // Modals & Navigation Views (Landing Page defaults to true on initial load)
+  const [showLandingPage, setShowLandingPage] = useState(true);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showNewBookModal, setShowNewBookModal] = useState(false);
   const [showGoogleDriveModal, setShowGoogleDriveModal] = useState(false);
@@ -280,6 +282,15 @@ export default function App() {
     }
   };
 
+  if (showLandingPage) {
+    return (
+      <LandingPage
+        currentUser={currentUser}
+        onEnterStudio={() => setShowLandingPage(false)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100 flex flex-col font-sans selection:bg-amber-500/30 selection:text-amber-200">
       {/* Top Navbar */}
@@ -292,6 +303,7 @@ export default function App() {
         onOpenNewBookModal={() => setShowNewBookModal(true)}
         onOpenExportModal={() => setShowExportModal(true)}
         onOpenGoogleDriveModal={() => setShowGoogleDriveModal(true)}
+        onOpenLandingPage={() => setShowLandingPage(true)}
       />
 
       {/* Main Workspace Stage */}
@@ -374,8 +386,18 @@ export default function App() {
             </span>
           </div>
 
-          {/* H.U.M.A.N. Ethical AI Builder Badge */}
-          <AppHeaderEthicalBadge />
+          {/* H.U.M.A.N. Ethical AI Builder & Originality Badge */}
+          <HumanEthicalBadge
+            appId="tomecrafter-ai-book-studio"
+            appName="Tome Crafter"
+            cleanroomId="FT-ETHIC-TOMECRAFTER-2026"
+            c2paManifestHash={activeBook.originalityReport?.c2paManifestHash || "0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b"}
+            originalityScore={activeBook.originalityReport?.score ?? 100}
+            authorName={activeBook.author}
+            taggedAuthorsCount={activeBook.originalityReport?.taggedAuthors?.length ?? 0}
+            onOpenOriginalityConsole={() => setActiveTab("publishing")}
+            theme="natural-olive"
+          />
         </div>
 
         {/* Center Section: Real-Time Word Count Progress Bar */}

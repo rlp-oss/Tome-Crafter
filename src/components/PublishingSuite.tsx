@@ -14,9 +14,12 @@ import {
   Award,
   Globe,
   TrendingUp,
+  ShieldCheck,
+  Users,
 } from "lucide-react";
 import { Book, PublishingKit } from "../types";
 import { apiService } from "../services/api";
+import { OriginalityMeter } from "./OriginalityMeter";
 
 interface PublishingSuiteProps {
   book: Book;
@@ -29,6 +32,7 @@ export const PublishingSuite: React.FC<PublishingSuiteProps> = ({
   onUpdateBook,
   onOpenExportModal,
 }) => {
+  const [suiteView, setSuiteView] = useState<"originality" | "metadata">("originality");
   const [isGeneratingKit, setIsGeneratingKit] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -147,23 +151,25 @@ export const PublishingSuite: React.FC<PublishingSuiteProps> = ({
         </div>
 
         <div className="flex items-center space-x-3">
-          <button
-            onClick={handleGeneratePublishingKitWithCassian}
-            disabled={isGeneratingKit}
-            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs transition-all shadow-lg shadow-amber-950/30 disabled:opacity-50"
-          >
-            {isGeneratingKit ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Strategizing Campaign...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Regenerate Publishing Kit</span>
-              </>
-            )}
-          </button>
+          {suiteView === "metadata" && (
+            <button
+              onClick={handleGeneratePublishingKitWithCassian}
+              disabled={isGeneratingKit}
+              className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs transition-all shadow-lg shadow-amber-950/30 disabled:opacity-50"
+            >
+              {isGeneratingKit ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Strategizing Campaign...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Regenerate Publishing Kit</span>
+                </>
+              )}
+            </button>
+          )}
 
           <button
             onClick={onOpenExportModal}
@@ -175,8 +181,41 @@ export const PublishingSuite: React.FC<PublishingSuiteProps> = ({
         </div>
       </div>
 
-      {/* Grid: Blurb & Marketplace Metadata (Left) + Pricing & Distributor Export (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Sub-Navigation Switcher */}
+      <div className="flex items-center space-x-2 mb-6 border-b border-stone-800 pb-3">
+        <button
+          onClick={() => setSuiteView("originality")}
+          className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-medium transition-all ${
+            suiteView === "originality"
+              ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm"
+              : "text-stone-400 hover:text-stone-200 hover:bg-stone-800/60 border border-transparent"
+          }`}
+        >
+          <Award className="w-4 h-4 text-amber-400" />
+          <span>Originality Meter & H.U.M.A.N. Royalties</span>
+          <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-stone-900 border border-stone-700 text-amber-300">
+            {book.originalityReport?.score ?? 100}%
+          </span>
+        </button>
+
+        <button
+          onClick={() => setSuiteView("metadata")}
+          className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-medium transition-all ${
+            suiteView === "metadata"
+              ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm"
+              : "text-stone-400 hover:text-stone-200 hover:bg-stone-800/60 border border-transparent"
+          }`}
+        >
+          <Tag className="w-4 h-4 text-amber-400" />
+          <span>Amazon KDP Metadata & Keywords</span>
+        </button>
+      </div>
+
+      {suiteView === "originality" ? (
+        <OriginalityMeter book={book} onUpdateBook={onUpdateBook} />
+      ) : (
+        /* Grid: Blurb & Marketplace Metadata (Left) + Pricing & Distributor Export (Right) */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Amazon KDP Sales Blurb & Comp Titles */}
         <div className="lg:col-span-7 space-y-6">
           {/* Sales Blurb Card */}
@@ -373,6 +412,7 @@ export const PublishingSuite: React.FC<PublishingSuiteProps> = ({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };
