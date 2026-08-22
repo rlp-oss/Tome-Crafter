@@ -355,7 +355,7 @@ ${article.referenceMaterials.map((r) => `- **${r.title}** (${r.sourceType || "Re
                       <span>Join the Discussion (Reader Inquiry Prompts)</span>
                     </div>
                     <ul className="space-y-2 text-xs text-stone-300 list-disc list-inside">
-                      {article.discussionPrompts.map((prompt, idx) => (
+                      {(article.discussionPrompts || []).map((prompt, idx) => (
                         <li key={idx} className="leading-relaxed">
                           <span className="text-stone-200">{prompt}</span>
                         </li>
@@ -364,14 +364,14 @@ ${article.referenceMaterials.map((r) => `- **${r.title}** (${r.sourceType || "Re
                   </div>
 
                   {/* Reference Materials List */}
-                  {article.referenceMaterials.length > 0 && (
+                  {(article.referenceMaterials || []).length > 0 && (
                     <div className="bg-stone-900/60 border border-stone-800 rounded-xl p-5 space-y-3">
                       <div className="flex items-center space-x-2 text-stone-300 font-semibold text-xs uppercase tracking-wider">
                         <Bookmark className="w-4 h-4 text-amber-400" />
                         <span>Curated Reference & Reading Material</span>
                       </div>
                       <div className="space-y-2">
-                        {article.referenceMaterials.map((ref, idx) => (
+                        {(article.referenceMaterials || []).map((ref, idx) => (
                           <div key={idx} className="p-2.5 rounded-lg bg-stone-950/60 border border-stone-800/80 text-xs flex items-start justify-between">
                             <div>
                               <div className="font-medium text-stone-200 flex items-center space-x-2">
@@ -431,7 +431,7 @@ ${article.referenceMaterials.map((r) => `- **${r.title}** (${r.sourceType || "Re
               {/* Raw Markdown Tab */}
               {activeViewTab === "markdown" && (
                 <div className="bg-stone-950 border border-stone-800 rounded-xl p-4 font-mono text-xs text-stone-300 max-h-96 overflow-y-auto whitespace-pre-wrap">
-                  {`# ${article.articleTitle}\n\n*${article.subtitle}*\n\n> **Ideology Focus:** ${article.ideologyTheme}\n\n${article.contentMarkdown}\n\n### Reader Discussion\n${article.discussionPrompts.map((p, i) => `${i + 1}. ${p}`).join("\n\n")}\n\n### References\n${article.referenceMaterials.map((r) => `- **${r.title}**: ${r.description}`).join("\n")}`}
+                  {`# ${article.articleTitle}\n\n*${article.subtitle}*\n\n> **Ideology Focus:** ${article.ideologyTheme}\n\n${article.contentMarkdown}\n\n### Reader Discussion\n${(article.discussionPrompts || []).map((p, i) => `${i + 1}. ${p}`).join("\n\n")}\n\n### References\n${(article.referenceMaterials || []).map((r) => `- **${r.title}**: ${r.description}`).join("\n")}`}
                 </div>
               )}
 
@@ -445,7 +445,7 @@ ${article.referenceMaterials.map((r) => `- **${r.title}** (${r.sourceType || "Re
                     Paste these prompts at the bottom of your Substack post or in the Substack Chat thread to spark lively reader engagement.
                   </p>
                   <div className="space-y-3">
-                    {article.discussionPrompts.map((prompt, idx) => (
+                    {(article.discussionPrompts || []).map((prompt, idx) => (
                       <div
                         key={idx}
                         className="p-4 rounded-xl bg-stone-900 border border-stone-800 flex items-start space-x-3 text-xs"
@@ -469,7 +469,7 @@ ${article.referenceMaterials.map((r) => `- **${r.title}** (${r.sourceType || "Re
                     Verified Real-World Reference Materials & Ideology Antecedents
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {article.referenceMaterials.map((ref, idx) => (
+                    {(article.referenceMaterials || []).map((ref, idx) => (
                       <div
                         key={idx}
                         className="p-4 rounded-xl bg-stone-900 border border-stone-800 space-y-2 text-xs"

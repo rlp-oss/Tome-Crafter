@@ -27,11 +27,11 @@ export const HumanEthicalBadge: React.FC<HumanEthicalBadgeProps> = ({
   appName = "The H.U.M.A.N Initiative",
   targetOrigin = "https://tomecrafter-ai-book-studio.ai.studio",
   cleanroomId = "FT-ETHIC-HUMAN-2026",
-  c2paManifestHash = "0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b",
+  c2paManifestHash = "MANIFEST-C2PA-CERT-2026",
   microRoyaltyActive = true,
   microRoyaltyPoolActive = true,
   builder = "Cody Germain",
-  stripeAccount = "acct_1H7FundConnectStripe",
+  stripeAccount,
   theme = "natural-olive",
   zeroCopyleftEnforced = true,
   originalityScore = 100,
@@ -252,7 +252,7 @@ export function AppHeaderEthicalBadge() {
       appName="The H.U.M.A.N Initiative"
       targetOrigin="https://tomecrafter-ai-book-studio.ai.studio"
       cleanroomId="FT-ETHIC-HUMAN-2026"
-      c2paManifestHash="0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b"
+      c2paManifestHash="MANIFEST-C2PA-CERT-2026"
       microRoyaltyActive={true}
       theme="natural-olive"
     />

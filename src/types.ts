@@ -248,6 +248,32 @@ export interface FormattingSettings {
   authorBio: string;
   newsletterLink: string;
   acknowledgments: string;
+  showHumanLogoOnBackCover?: boolean;
+  humanFundPledgeActive?: boolean;
+}
+
+export type PublisherPlatform =
+  | "amazon_kdp"
+  | "ingram_spark"
+  | "barnes_noble"
+  | "apple_books"
+  | "kobo"
+  | "draft2digital"
+  | "lulu_blurb"
+  | "universal_pdf";
+
+export interface PublisherExportConfig {
+  id: PublisherPlatform;
+  name: string;
+  company: string;
+  tagline: string;
+  targetFormat: "Paperback & eBook (KDP)" | "Hardcover & POD (Ingram)" | "NOOK & Hardcover (B&N)" | "ePub & Digital (Apple)" | "ePub3 & Audio (Kobo)" | "Multi-Distributor (D2D)" | "Global Print & Spiral (Lulu)" | "All-in-One Standalone PDF";
+  colorSpace: "RGB (Digital) / CMYK Profile (Print)" | "CMYK SWOP (Ingram 300DPI)" | "RGB Standard" | "PDF/X-1a:2001";
+  interiorFileExtension: ".pdf" | ".epub" | ".docx";
+  coverRequirement: "Full Wrap Spread (Back + Spine + Front)" | "Front Cover 300DPI" | "Front Cover + Separate Spine";
+  supportsHumanFundBadge: boolean;
+  guidelinesUrl: string;
+  recommendedTrim: string;
 }
 
 export interface TaggedAuthorRoyalty {
@@ -271,7 +297,7 @@ export interface MicroRoyaltyTransaction {
   sharePercent: number;
   bookTitle: string;
   originalityScore: number;
-  status: "Completed (Stripe Sandbox)" | "Verified On-Chain (C2PA)" | "Pending";
+  status: "Completed (Direct Author Allocation)" | "Completed (Attribution Share)" | "Completed (Stripe Sandbox)" | "Verified On-Chain (C2PA)" | "Pending" | string;
   txHash: string;
   badgeCertificationId: string;
 }
@@ -286,6 +312,10 @@ export interface OriginalityReport {
   totalMicroRoyaltiesSubmitted: number;
   taggedAuthors: TaggedAuthorRoyalty[];
   recentTransactions: MicroRoyaltyTransaction[];
+  humanSocietyFundActive?: boolean; // 50% Author Royalty to H.U.M.A.N. Society Fund
+  humanSocietyFundPercent?: number; // 50
+  humanSocietyFundPledgedAt?: string;
+  showHumanLogoOnBackCover?: boolean;
   breakdown: {
     originalHumanVoice: number; // percentage
     aiSynthesisNovelty: number; // percentage
@@ -745,9 +775,9 @@ export interface StoreProduct {
 }
 
 export interface StoreStripeConnectConfig {
-  accountId: string;
+  accountId?: string;
   isConnected: boolean;
-  accountStatus: "active" | "pending_verification" | "sandbox_ready" | "disconnected";
+  accountStatus: "active" | "pending_verification" | "sandbox_ready" | "disconnected" | "pending_configuration" | string;
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   country: string;
@@ -896,6 +926,35 @@ export interface UserSubscriptionState {
   currentPeriodEnd: string;
   usage: UserGenerationUsage;
   unlockedTabs: string[]; // All tabs accessible by base tier + add-ons
+}
+
+export interface StudioLogoMeta {
+  url: string;
+  storagePath: string;
+  fileName: string;
+  fileSizeBytes: number;
+  contentType: string;
+  uploadedAt: string;
+  uploadedByEmail: string;
+  uploadedByUid: string;
+  aspectRatio?: string;
+  verifiedAdmin: boolean;
+}
+
+export interface StudioSettings {
+  studioName: string;
+  imprintName: string;
+  tagline: string;
+  description: string;
+  studioLogo?: StudioLogoMeta;
+  websiteUrl?: string;
+  supportEmail?: string;
+  headquarters?: string;
+  authorizedAdminEmails: string[];
+  autoApplyToBookImprint: boolean;
+  autoApplyToTitlePage: boolean;
+  autoApplyToSpine: boolean;
+  updatedAt: string;
 }
 
 

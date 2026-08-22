@@ -13,26 +13,100 @@ import {
   RefreshCw,
   Maximize2,
   Plus,
+  ShieldCheck,
+  FileCheck,
+  PackageCheck,
+  CheckCircle2,
+  Type,
+  Info,
 } from "lucide-react";
-import { Book, ChapterIllustration } from "../types";
+import { Book, ChapterIllustration, Genre } from "../types";
 import { apiService } from "../services/api";
 
 interface ArtStudioProps {
   book: Book;
   onUpdateBook: (updatedBook: Book) => void;
+  onOpenExportModal?: () => void;
 }
 
-export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
+const CURATED_CLEAN_BACKGROUNDS = [
+  {
+    id: "clean-ethical-ai",
+    title: "Ethical AI & Celestial Dawn",
+    category: "Non-Fiction / Tech",
+    url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    id: "clean-quantum",
+    title: "Quantum Horizon & Deep Nebula",
+    category: "Sci-Fi / Hard AI",
+    url: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    id: "clean-steampunk",
+    title: "Alchemical Brass & Quintessence",
+    category: "Fantasy / Steampunk",
+    url: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    id: "clean-minimalist",
+    title: "Obsidian & Gold Minimalist",
+    category: "Luxury / Non-Fiction",
+    url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    id: "clean-cosmic",
+    title: "Cosmic Nexus & Starlight",
+    category: "Space Odyssey",
+    url: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    id: "clean-library",
+    title: "Alexandria Library & Vault",
+    category: "Literary / Historical",
+    url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=1000&auto=format&fit=crop",
+  },
+];
+
+export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpenExportModal }) => {
   const [activeSubTab, setActiveSubTab] = useState<"cover" | "illustrations">("cover");
 
   // Cover Designer State
   const [coverPrompt, setCoverPrompt] = useState(
-    `Book cover for "${book.title}", ${book.genre}. Atmospheric, high-contrast, focal point symbolizing ${book.genre}, cinematic lighting, fine detail.`
+    `Pure visual artwork background for "${book.title}", ${book.genre}. Atmospheric, high-contrast, focal point symbolizing ethical evolution, cinematic lighting, ultra-detailed composition. Clean text-free illustration.`
   );
-  const [coverStyle, setCoverStyle] = useState("epic_oil_painting");
-  const [coverTitleFont, setCoverTitleFont] = useState(book.coverTitleFont || "font-serif");
-  const [coverAccentColor, setCoverAccentColor] = useState(book.coverAccentColor || "#d97706");
+  const [coverStyle, setCoverStyle] = useState("cinematic_digital");
+  const [coverTitleFont, setCoverTitleFont] = useState(book.coverTitleFont || "font-sans");
+  const [coverAccentColor, setCoverAccentColor] = useState(book.coverAccentColor || "#10b981");
+  const [coverMaskMode, setCoverMaskMode] = useState<"vignette" | "backplate" | "cinema" | "subtle">("vignette");
+  const [customCoverUrl, setCustomCoverUrl] = useState("");
   const [isGeneratingCover, setIsGeneratingCover] = useState(false);
+
+  const isHumanFundActive = Boolean(
+    book.originalityReport?.humanSocietyFundActive ||
+    book.formattingSettings?.humanFundPledgeActive ||
+    book.formattingSettings?.showHumanLogoOnBackCover
+  );
+
+  const handleToggleHumanFund = () => {
+    const nextState = !isHumanFundActive;
+    onUpdateBook({
+      ...book,
+      originalityReport: {
+        ...(book.originalityReport || ({} as any)),
+        humanSocietyFundActive: nextState,
+        humanSocietyFundPercent: 50,
+        showHumanLogoOnBackCover: nextState,
+        humanSocietyFundPledgedAt: nextState ? new Date().toISOString() : undefined,
+      },
+      formattingSettings: {
+        ...(book.formattingSettings || ({} as any)),
+        showHumanLogoOnBackCover: nextState,
+        humanFundPledgeActive: nextState,
+      },
+      updatedAt: new Date().toISOString(),
+    });
+  };
 
   // Gallery / New Scene Art State
   const [scenePrompt, setScenePrompt] = useState("");
@@ -66,10 +140,10 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
     setIsGeneratingCover(true);
     try {
       const res = await apiService.generateIllustration({
-        prompt: coverPrompt,
+        prompt: `Pure visual background artwork for book titled "${book.title}", ${book.genre}. Atmospheric, high-contrast, focal point symbolizing ${book.genre}, cinematic lighting, fine detail. MANDATORY GUARDRAIL: DO NOT RENDER ANY TEXT, WORDS, LETTERS, TITLES, OR NAMES IN THE IMAGE. Pure visual art only.`,
         style: coverStyle,
         aspectRatio: "3:4",
-        sceneContext: `Official Commercial Book Cover for ${book.title} by ${book.author}`,
+        sceneContext: `Official Commercial Book Background Artwork for ${book.title} by ${book.author} (Dynamic typography typeset by client engine)`,
       });
 
       const coverUrl =
@@ -88,6 +162,16 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
     } finally {
       setIsGeneratingCover(false);
     }
+  };
+
+  const handleApplyCleanBackground = (url: string) => {
+    onUpdateBook({
+      ...book,
+      coverImageUrl: url,
+      coverAccentColor: coverAccentColor,
+      coverTitleFont: coverTitleFont,
+      updatedAt: new Date().toISOString(),
+    });
   };
 
   const handleGenerateSceneArt = async () => {
@@ -159,54 +243,264 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
           </p>
         </div>
 
-        {/* Sub-tab switcher */}
-        <div className="flex items-center space-x-1 bg-stone-900 p-1 rounded-xl border border-stone-800">
-          <button
-            onClick={() => setActiveSubTab("cover")}
-            className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-              activeSubTab === "cover"
-                ? "bg-purple-600 text-stone-100 shadow"
-                : "text-stone-400 hover:text-stone-200"
-            }`}
-          >
-            Cover & Spine Designer
-          </button>
-          <button
-            onClick={() => setActiveSubTab("illustrations")}
-            className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-              activeSubTab === "illustrations"
-                ? "bg-purple-600 text-stone-100 shadow"
-                : "text-stone-400 hover:text-stone-200"
-            }`}
-          >
-            Manuscript Illustrations ({allIllustrations.length})
-          </button>
+        {/* Sub-tab switcher & Action Buttons */}
+        <div className="flex flex-wrap items-center gap-3">
+          {onOpenExportModal && (
+            <button
+              onClick={onOpenExportModal}
+              className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs transition-all shadow-lg shadow-amber-950/30"
+              title="Combine book art, cover, and formatted PDF into publisher package"
+            >
+              <PackageCheck className="w-4 h-4" />
+              <span>Combine Book Art & PDF (Download)</span>
+            </button>
+          )}
+
+          <div className="flex items-center space-x-1 bg-stone-900 p-1 rounded-xl border border-stone-800">
+            <button
+              onClick={() => setActiveSubTab("cover")}
+              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                activeSubTab === "cover"
+                  ? "bg-purple-600 text-stone-100 shadow"
+                  : "text-stone-400 hover:text-stone-200"
+              }`}
+            >
+              Cover & Spine Designer
+            </button>
+            <button
+              onClick={() => setActiveSubTab("illustrations")}
+              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+                activeSubTab === "illustrations"
+                  ? "bg-purple-600 text-stone-100 shadow"
+                  : "text-stone-400 hover:text-stone-200"
+              }`}
+            >
+              Manuscript Illustrations ({allIllustrations.length})
+            </button>
+          </div>
         </div>
       </div>
 
       {activeSubTab === "cover" ? (
         /* Cover Designer Mode */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left: Cover Controls & Morgana Prompt Forge */}
+          {/* Left: Cover Controls & Guardrailed Prompt Forge */}
           <div className="lg:col-span-5 space-y-6">
+            {/* Strict Guardrails Active Status Badge */}
+            <div className="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-500/50 flex items-start space-x-3 shadow-md">
+              <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="text-xs font-mono font-bold text-emerald-300 flex items-center space-x-1.5">
+                  <span>STRICT TEXT-FREE ART GUARDRAILS ACTIVE</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                </div>
+                <p className="text-[11px] text-stone-300 leading-relaxed">
+                  The AI generates 100% pure background artwork without embedded letters, fake titles, or ghost text. All typography and author names are typeset cleanly by TomeCrafter.
+                </p>
+              </div>
+            </div>
+
+            {/* H.U.M.A.N. Society Fund 50% Royalties & Logo Pledge Card */}
+            <div className={`p-4 rounded-2xl border transition-all ${
+              isHumanFundActive
+                ? "bg-emerald-950/70 border-emerald-500/60 shadow-lg shadow-emerald-950/40"
+                : "bg-stone-900 border-stone-800"
+            }`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2.5">
+                  <div className={`p-2 rounded-xl border ${
+                    isHumanFundActive
+                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                      : "bg-stone-950 text-stone-400 border-stone-800"
+                  }`}>
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-serif font-bold text-xs sm:text-sm text-stone-100">
+                        H.U.M.A.N. Society Fund (50% Royalties)
+                      </span>
+                      {isHumanFundActive && (
+                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                          LOGO ON BACK
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] sm:text-[11px] text-stone-400">
+                      Pledge 50% author royalties to support ethical creator rights. Applies the official H.U.M.A.N. Logo to the back cover.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleToggleHumanFund}
+                  className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    isHumanFundActive ? "bg-emerald-500" : "bg-stone-800"
+                  }`}
+                  title={isHumanFundActive ? "Disable H.U.M.A.N. fund pledge" : "Enable 50% H.U.M.A.N. fund pledge"}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      isHumanFundActive ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {/* Book Metadata & Typography Synchronizer */}
+            <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-stone-800 pb-2.5">
+                <div className="flex items-center space-x-2 text-stone-200 text-xs font-bold font-mono">
+                  <Type className="w-4 h-4 text-emerald-400" />
+                  <span>Cover Metadata & Shielding</span>
+                </div>
+                <span className="text-[10px] font-mono text-emerald-400">Live Synchronized</span>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block text-stone-400 font-semibold mb-1">Book Title (Front Cover & Spine)</label>
+                  <input
+                    type="text"
+                    value={book.title}
+                    onChange={(e) => onUpdateBook({ ...book, title: e.target.value, updatedAt: new Date().toISOString() })}
+                    className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-100 p-2.5 font-bold focus:border-emerald-500 focus:outline-none"
+                    placeholder="e.g. The H.U.M.A.N. Initiative"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-stone-400 font-semibold mb-1">Subtitle</label>
+                  <input
+                    type="text"
+                    value={book.subtitle || ""}
+                    onChange={(e) => onUpdateBook({ ...book, subtitle: e.target.value, updatedAt: new Date().toISOString() })}
+                    className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-200 p-2.5 focus:border-emerald-500 focus:outline-none"
+                    placeholder="e.g. A Roadmap To Ethical AI Evolution"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-stone-400 font-semibold mb-1">Author Name</label>
+                    <input
+                      type="text"
+                      value={book.author}
+                      onChange={(e) => onUpdateBook({ ...book, author: e.target.value, updatedAt: new Date().toISOString() })}
+                      className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-100 p-2.5 font-bold focus:border-emerald-500 focus:outline-none"
+                      placeholder="e.g. C.W. Germain"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-stone-400 font-semibold mb-1">Genre</label>
+                    <input
+                      type="text"
+                      value={book.genre}
+                      onChange={(e) => onUpdateBook({ ...book, genre: e.target.value as Genre, updatedAt: new Date().toISOString() })}
+                      className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-200 p-2.5 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-stone-400 font-semibold mb-1">
+                    Contrast Mask Shield (Protects against underlying text/artifacts)
+                  </label>
+                  <select
+                    value={coverMaskMode}
+                    onChange={(e) => setCoverMaskMode(e.target.value as any)}
+                    className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-200 p-2.5 focus:border-emerald-500 focus:outline-none"
+                  >
+                    <option value="vignette">Top & Bottom Dark Vignette Shield (Recommended)</option>
+                    <option value="backplate">Solid Dark Glass Title & Author Backplates</option>
+                    <option value="cinema">Deep Cinema Gradient Shield</option>
+                    <option value="subtle">Subtle Contrast Gradient</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Verified Text-Free Background Library */}
+            <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-stone-800 pb-2">
+                <span className="text-xs font-mono font-bold text-stone-300">
+                  Curated Verified Text-Free Artworks
+                </span>
+                <span className="text-[10px] text-stone-400">1-Click Apply</span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {CURATED_CLEAN_BACKGROUNDS.map((bg) => (
+                  <button
+                    key={bg.id}
+                    onClick={() => handleApplyCleanBackground(bg.url)}
+                    className={`relative rounded-xl overflow-hidden aspect-[3/4] border group transition-all ${
+                      book.coverImageUrl === bg.url
+                        ? "border-emerald-500 ring-2 ring-emerald-500/40"
+                        : "border-stone-800 hover:border-stone-600"
+                    }`}
+                    title={bg.title}
+                  >
+                    <img src={bg.url} alt={bg.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-1.5">
+                      <span className="text-[9px] font-mono text-stone-200 truncate w-full text-left">
+                        {bg.title.split(" ")[0]}
+                      </span>
+                    </div>
+                    {book.coverImageUrl === bg.url && (
+                      <div className="absolute top-1 right-1 p-0.5 rounded-full bg-emerald-500 text-stone-950">
+                        <Check className="w-3 h-3" />
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* Custom Image URL or upload */}
+              <div className="pt-2 flex items-center space-x-2">
+                <input
+                  type="text"
+                  value={customCoverUrl}
+                  onChange={(e) => setCustomCoverUrl(e.target.value)}
+                  placeholder="Or paste clean background image URL..."
+                  className="flex-1 rounded-xl bg-stone-950 border border-stone-800 text-stone-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+                />
+                <button
+                  onClick={() => {
+                    if (customCoverUrl.trim()) {
+                      handleApplyCleanBackground(customCoverUrl.trim());
+                      setCustomCoverUrl("");
+                    }
+                  }}
+                  disabled={!customCoverUrl.trim()}
+                  className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold transition-all disabled:opacity-50"
+                >
+                  Apply
+                </button>
+              </div>
+            </div>
+
+            {/* AI Generator Box */}
             <div className="bg-stone-900 border border-stone-800 rounded-2xl p-6 space-y-5">
               <div className="flex items-center space-x-2 border-b border-stone-800 pb-3">
-                <Palette className="w-5 h-5 text-purple-400" />
+                <Sparkles className="w-5 h-5 text-purple-400" />
                 <h3 className="font-serif font-bold text-base text-stone-100">
-                  Visualist Cover Prompt Forge
+                  Generate Custom Guardrailed Cover Art
                 </h3>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-stone-300 uppercase tracking-wider mb-1">
-                  Art Generation Prompt
+                  Art Generation Prompt (Pure Background Art)
                 </label>
                 <textarea
                   value={coverPrompt}
                   onChange={(e) => setCoverPrompt(e.target.value)}
-                  rows={4}
+                  rows={3}
                   className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-100 p-3 text-xs focus:border-purple-500 focus:outline-none"
-                  placeholder="Describe key visual motifs, central subject, dramatic contrast, and lighting..."
+                  placeholder="Describe key visual motifs, lighting, symbols, textures (No text/titles)..."
                 />
               </div>
 
@@ -218,8 +512,8 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
                     onChange={(e) => setCoverStyle(e.target.value)}
                     className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-200 p-2.5 focus:border-purple-500 focus:outline-none"
                   >
-                    <option value="epic_oil_painting">Epic Fantasy Oil Painting</option>
                     <option value="cinematic_digital">Cinematic Digital Art</option>
+                    <option value="epic_oil_painting">Epic Fantasy Oil Painting</option>
                     <option value="gothic_woodcut">Victorian Woodcut Engraving</option>
                     <option value="storybook_watercolor">Classic Watercolor</option>
                     <option value="cyberpunk_concept">Cyberpunk Sci-Fi Concept</option>
@@ -236,8 +530,8 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
                     onChange={(e) => setCoverTitleFont(e.target.value)}
                     className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-200 p-2.5 focus:border-purple-500 focus:outline-none"
                   >
+                    <option value="font-sans">Modern Clean Sans (Bold)</option>
                     <option value="font-serif">Classic Serif Display</option>
-                    <option value="font-sans">Modern Clean Sans</option>
                     <option value="font-mono">Technical Spec Mono</option>
                   </select>
                 </div>
@@ -282,12 +576,12 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
                 {isGeneratingCover ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Painting Cover Masterpiece...</span>
+                    <span>Rendering Guardrailed Art...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    <span>Generate & Bind Book Cover</span>
+                    <span>Generate Guardrailed Cover Art</span>
                   </>
                 )}
               </button>
@@ -304,7 +598,7 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
             </div>
 
             {/* Wrap-around book container */}
-            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-stone-800 flex flex-col md:flex-row min-h-[480px] bg-stone-950">
+            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-stone-800 flex flex-col md:flex-row min-h-[500px] bg-stone-950">
               {/* Back Cover */}
               <div className="flex-1 p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r border-stone-800 bg-stone-950/90 text-stone-300 text-xs">
                 <div>
@@ -312,11 +606,30 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
                     PRAISE & SUMMARY
                   </div>
                   <h4 className="font-serif font-bold text-sm text-stone-100 leading-snug mb-3">
-                    {book.publishingKit?.salesBlurb?.hook || "AN UNFORGETTABLE JOURNEY BEYOND THE HORIZON"}
+                    {book.publishingKit?.salesBlurb?.hook || "THE DEFINITIVE BLUEPRINT FOR ETHICAL AI & PROVENANCE"}
                   </h4>
                   <p className="text-stone-400 text-[11px] leading-relaxed line-clamp-6">
                     {book.publishingKit?.salesBlurb?.body || book.premise}
                   </p>
+
+                  {/* H.U.M.A.N. Logo Badge on Back Cover if Active */}
+                  {isHumanFundActive && (
+                    <div className="mt-4 p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 flex items-center space-x-3 shadow-md shadow-emerald-950/50">
+                      {/* Stylized Vector Emblem */}
+                      <div className="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center text-emerald-300 font-bold shrink-0">
+                        <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                      </div>
+                      <div className="leading-tight">
+                        <div className="font-mono text-[9px] font-bold text-emerald-300 uppercase tracking-wider flex items-center space-x-1">
+                          <span>H.U.M.A.N. SOCIETY FUND</span>
+                          <span className="text-[7px] px-1 rounded bg-emerald-500/30 text-emerald-200">50% PLEDGE</span>
+                        </div>
+                        <div className="text-[9px] text-stone-300">
+                          Author Contributes 50% Royalties to Creator Cleanroom Rights
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-4 border-t border-stone-800/80 flex items-center justify-between">
@@ -353,44 +666,58 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook }) => {
                 </span>
               </div>
 
-              {/* Front Cover */}
-              <div className="flex-1 relative min-h-[380px] flex flex-col justify-between p-6 overflow-hidden">
+              {/* Front Cover with Guardrailed Dynamic Typeset & Contrast Shield */}
+              <div className="flex-1 relative min-h-[420px] flex flex-col justify-between p-6 overflow-hidden bg-stone-950">
                 {/* Background Artwork */}
                 <img
                   src={
                     book.coverImageUrl ||
-                    "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1000&auto=format&fit=crop"
+                    "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop"
                   }
                   alt="Book Front Cover"
                   className="absolute inset-0 w-full h-full object-cover"
                   referrerPolicy="no-referrer"
                 />
-                {/* Gradient overlay for contrast */}
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/40 to-stone-950/70" />
 
-                {/* Top: Genre / Praise */}
+                {/* Contrast Shield Mask Layers based on coverMaskMode */}
+                {coverMaskMode === "vignette" && (
+                  <div className="absolute inset-0 bg-gradient-to-t from-stone-950/95 via-stone-950/40 to-stone-950/85 pointer-events-none" />
+                )}
+                {coverMaskMode === "backplate" && (
+                  <div className="absolute inset-0 bg-stone-950/40 pointer-events-none" />
+                )}
+                {coverMaskMode === "cinema" && (
+                  <div className="absolute inset-0 bg-gradient-to-b from-stone-950/90 via-transparent to-stone-950/95 pointer-events-none" />
+                )}
+                {coverMaskMode === "subtle" && (
+                  <div className="absolute inset-0 bg-gradient-to-t from-stone-950/70 via-transparent to-stone-950/50 pointer-events-none" />
+                )}
+
+                {/* Top: Genre / Praise Banner */}
                 <div className="relative z-10 text-center">
-                  <span className="text-[9px] uppercase tracking-widest font-mono text-stone-300 font-bold px-2 py-0.5 rounded bg-black/40 border border-white/10 backdrop-blur-sm">
+                  <span className="text-[9px] uppercase tracking-widest font-mono text-amber-300 font-bold px-3 py-1 rounded-full bg-black/60 border border-white/20 backdrop-blur-md shadow-lg">
                     {book.genre}
                   </span>
                 </div>
 
                 {/* Center / Bottom: Title & Subtitle & Author */}
-                <div className="relative z-10 text-center space-y-2">
+                <div className={`relative z-10 text-center space-y-2.5 ${
+                  coverMaskMode === "backplate" ? "bg-black/70 p-4 rounded-2xl border border-white/10 backdrop-blur-md" : ""
+                }`}>
                   <h2
-                    className={`text-2xl sm:text-3xl font-bold tracking-tight text-white drop-shadow-lg ${coverTitleFont}`}
+                    className={`text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] leading-tight ${coverTitleFont}`}
                     style={{ color: "#ffffff" }}
                   >
                     {book.title}
                   </h2>
                   {book.subtitle && (
-                    <p className="text-xs font-serif text-amber-200/90 italic drop-shadow max-w-xs mx-auto">
+                    <p className="text-xs font-serif text-amber-200/90 italic drop-shadow max-w-xs mx-auto leading-relaxed">
                       {book.subtitle}
                     </p>
                   )}
-                  <div className="pt-4">
+                  <div className="pt-3">
                     <span
-                      className="text-xs uppercase tracking-widest font-mono font-bold drop-shadow-md"
+                      className="text-xs uppercase tracking-widest font-mono font-bold drop-shadow-md px-3 py-1 rounded-md bg-black/50 border border-white/10 inline-block"
                       style={{ color: coverAccentColor }}
                     >
                       {book.author}

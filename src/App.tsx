@@ -14,6 +14,7 @@ import { AuthorWebsiteStudio } from "./components/AuthorWebsiteStudio";
 import { AuthorStoreBuilder } from "./components/AuthorStoreBuilder";
 import { SubscriptionManagerTab } from "./components/SubscriptionManagerTab";
 import { TesterConsole } from "./components/TesterConsole";
+import { StudioSettingsTab } from "./components/StudioSettingsTab";
 import { ExportModal } from "./components/ExportModal";
 import { GoogleDriveSyncModal } from "./components/GoogleDriveSyncModal";
 import { HumanEthicalBadge } from "./components/HumanEthicalBadge";
@@ -42,6 +43,7 @@ import {
   db,
 } from "./services/firebase";
 import { doc, setDoc } from "firebase/firestore";
+import { saveBookToFirestore } from "./services/bookCloudSync";
 import { User as FirebaseUser } from "firebase/auth";
 
 const STORAGE_KEY = "tomecrafter_books_v1";
@@ -55,12 +57,44 @@ export default function App() {
     return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   });
 
-  // Load books from localStorage or fallback to sample books
+  // Load books from localStorage or fallback to sample books with safe normalization
   const [books, setBooks] = useState<Book[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((b: any) => ({
+            ...b,
+            chapters: Array.isArray(b.chapters) ? b.chapters : [],
+            loreEntries: Array.isArray(b.loreEntries) ? b.loreEntries : [],
+            originalityReport: b.originalityReport
+              ? {
+                  ...b.originalityReport,
+                  taggedAuthors: Array.isArray(b.originalityReport?.taggedAuthors)
+                    ? b.originalityReport.taggedAuthors
+                    : [],
+                  recentTransactions: Array.isArray(b.originalityReport?.recentTransactions)
+                    ? b.originalityReport.recentTransactions
+                    : [],
+                }
+              : undefined,
+            publishingKit: b.publishingKit
+              ? {
+                  ...b.publishingKit,
+                  amazonKeywords: Array.isArray(b.publishingKit?.amazonKeywords)
+                    ? b.publishingKit.amazonKeywords
+                    : [],
+                  bisacCategories: Array.isArray(b.publishingKit?.bisacCategories)
+                    ? b.publishingKit.bisacCategories
+                    : [],
+                  compTitles: Array.isArray(b.publishingKit?.compTitles)
+                    ? b.publishingKit.compTitles
+                    : [],
+                }
+              : undefined,
+          }));
+        }
       }
     } catch (e) {
       console.error("Failed to load books from localStorage", e);
@@ -142,25 +176,13 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [books]);
 
-  // Sync active book to Firestore if user is authenticated (in background, non-blocking)
+  // Sync active book to Firestore & Google Drive (in background, non-blocking)
   useEffect(() => {
     if (!currentUser) return;
     const saveToCloud = async () => {
       const active = books.find((b) => b.id === activeBookId);
       if (!active) return;
-      try {
-        await setDoc(
-          doc(db, "books", active.id),
-          {
-            ...active,
-            userId: currentUser.uid,
-            updatedAt: new Date().toISOString(),
-          },
-          { merge: true }
-        );
-      } catch (err) {
-        console.warn("Firestore book auto-sync warning (cached locally):", err);
-      }
+      await saveBookToFirestore(active, currentUser.uid);
     };
     saveToCloud();
   }, [books, activeBookId, currentUser]);
@@ -248,6 +270,7 @@ export default function App() {
         },
         amazonKeywords: [genre, "Epic", "Sovereign Fiction", "Adventure"],
         bisacCategories: ["FICTION / Fantasy / Epic", "FICTION / Action & Adventure"],
+        compTitles: [`For Readers of ${genre}`, "Bestseller Speculative Fiction"],
         targetAudience: "Adult Fiction Readers",
         pricingRecommendations: {
           ebook: 4.99,
@@ -423,7 +446,11 @@ export default function App() {
         )}
 
         {activeTab === "art" && (
-          <ArtStudio book={activeBook} onUpdateBook={handleUpdateBook} />
+          <ArtStudio
+            book={activeBook}
+            onUpdateBook={handleUpdateBook}
+            onOpenExportModal={() => setShowExportModal(true)}
+          />
         )}
 
         {activeTab === "typesetting" && (
@@ -466,6 +493,15 @@ export default function App() {
         {activeTab === "testers" && (
           <TesterConsole />
         )}
+
+        {activeTab === "settings" && (
+          <StudioSettingsTab
+            book={activeBook}
+            currentUser={currentUser}
+            onUpdateBook={handleUpdateBook}
+            onSelectTab={setActiveTab}
+          />
+        )}
       </main>
 
       {/* Footer info bar with Real-time Word Count Progress Bar & Auto-Save Tracker */}
@@ -502,7 +538,7 @@ export default function App() {
 
         {/* Center Section: Real-Time Word Count Progress Bar */}
         {(() => {
-          const currentWords = activeBook.chapters.reduce(
+          const currentWords = (activeBook.chapters || []).reduce(
             (acc, ch) => acc + (ch.content ? ch.content.trim().split(/\s+/).filter(Boolean).length : 0),
             0
           );
@@ -597,7 +633,11 @@ export default function App() {
 
       {/* Export Modal */}
       {showExportModal && (
-        <ExportModal book={activeBook} onClose={() => setShowExportModal(false)} />
+        <ExportModal
+          book={activeBook}
+          onClose={() => setShowExportModal(false)}
+          onUpdateBook={handleUpdateBook}
+        />
       )}
 
       {/* Google Drive Sync Modal */}
@@ -605,6 +645,18 @@ export default function App() {
         <GoogleDriveSyncModal
           book={activeBook}
           onClose={() => setShowGoogleDriveModal(false)}
+          onRestoreBook={(restoredBook) => {
+            setBooks((prev) => {
+              const existingIndex = prev.findIndex((b) => b.id === restoredBook.id);
+              if (existingIndex >= 0) {
+                const next = [...prev];
+                next[existingIndex] = restoredBook;
+                return next;
+              }
+              return [restoredBook, ...prev];
+            });
+            setActiveBookId(restoredBook.id);
+          }}
         />
       )}
 

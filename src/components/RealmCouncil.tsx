@@ -258,11 +258,11 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
   };
 
   const handleInsertIntoCurrentChapter = (text: string) => {
-    if (!book.chapters.length || !currentChapter) return;
+    if (!(book.chapters || []).length || !currentChapter) return;
     const newContent = (currentChapter.content || "") + "\n\n" + text;
     const count = newContent.trim().split(/\s+/).filter(Boolean).length;
 
-    const updated = book.chapters.map((ch) =>
+    const updated = (book.chapters || []).map((ch) =>
       ch.id === currentChapter.id ? { ...ch, content: newContent, wordCount: count } : ch
     );
 
@@ -347,7 +347,7 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
     const wordCount = currentChapterApplied?.wordCount || editedText.split(/\s+/).filter(Boolean).length;
 
     // Update book chapter state
-    const updatedChapters = book.chapters.map((ch) =>
+    const updatedChapters = (book.chapters || []).map((ch) =>
       ch.id === currentChapter.id
         ? {
             ...ch,
@@ -747,7 +747,7 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
                             <span>Mastery Highlights:</span>
                           </div>
                           <ul className="space-y-1 pl-4 list-disc text-stone-300 text-[11px]">
-                            {currentChapterCritique.strengths.map((s, idx) => (
+                            {(currentChapterCritique.strengths || []).map((s, idx) => (
                               <li key={idx}>{s}</li>
                             ))}
                           </ul>
@@ -761,7 +761,7 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
                             <span>Recommended Refinements:</span>
                           </div>
                           <ul className="space-y-1 pl-4 list-disc text-stone-300 text-[11px]">
-                            {currentChapterCritique.weaknesses.map((w, idx) => (
+                            {(currentChapterCritique.weaknesses || []).map((w, idx) => (
                               <li key={idx}>{w}</li>
                             ))}
                           </ul>
@@ -776,7 +776,7 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
                           Specific Line Edit Suggestions ({currentChapterCritique.lineEdits.length}):
                         </div>
                         <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                          {currentChapterCritique.lineEdits.map((le, idx) => (
+                          {(currentChapterCritique.lineEdits || []).map((le, idx) => (
                             <div
                               key={idx}
                               className="p-2.5 rounded-lg bg-stone-950 border border-stone-800 text-[11px] space-y-1"
@@ -900,7 +900,7 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
                             Key Enhancements Applied:
                           </div>
                           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-stone-300">
-                            {currentChapterApplied.changesApplied.map((chg, idx) => (
+                            {(currentChapterApplied.changesApplied || []).map((chg, idx) => (
                               <li key={idx} className="flex items-start space-x-1.5">
                                 <span className="text-emerald-400">✓</span>
                                 <span>{chg}</span>
@@ -1187,12 +1187,12 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
                         Chapter-by-Chapter Readiness Matrix
                       </div>
                       <span className="text-[10px] font-mono text-stone-500 uppercase">
-                        {finalSweepReport.chapterAuditSummary.length} Chapters Audited
+                        {(finalSweepReport.chapterAuditSummary || []).length} Chapters Audited
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {finalSweepReport.chapterAuditSummary.map((item, idx) => (
+                      {(finalSweepReport.chapterAuditSummary || []).map((item, idx) => (
                         <div
                           key={idx}
                           className="p-2.5 rounded-xl bg-stone-900 border border-stone-800 flex items-center justify-between text-xs"
@@ -1390,7 +1390,7 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
             {/* Quick Prompt Starters */}
             <div className="p-3 bg-stone-950/40 border-b border-stone-800/80 overflow-x-auto flex items-center space-x-2 scrollbar-none">
               <span className="text-[10px] font-mono uppercase text-stone-500 shrink-0">Prompts:</span>
-              {activeAgent.promptStarters.map((starter, idx) => (
+              {(activeAgent.promptStarters || []).map((starter, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSendMessage(starter)}
@@ -1403,7 +1403,7 @@ export const RealmCouncil: React.FC<RealmCouncilProps> = ({
 
             {/* Chat Messages Scrollable Area */}
             <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4">
-              {currentMessages.map((msg, idx) => {
+              {(currentMessages || []).map((msg, idx) => {
                 const isUser = msg.role === "user";
                 return (
                   <div

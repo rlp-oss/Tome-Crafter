@@ -235,9 +235,10 @@ export const TesterConsole: React.FC = () => {
   const handleGrantAccess = async (tester: BetaTester, appToToggle: TesterAppAccess) => {
     setActionLoadingId(`grant-${tester.id}-${appToToggle}`);
     try {
-      const updatedApps = tester.app_access_list.includes(appToToggle)
-        ? tester.app_access_list.filter((a) => a !== appToToggle)
-        : [...tester.app_access_list, appToToggle];
+      const accessList = tester.app_access_list || [];
+      const updatedApps = accessList.includes(appToToggle)
+        ? accessList.filter((a) => a !== appToToggle)
+        : [...accessList, appToToggle];
 
       const response = await axios.post(`/api/testers/${tester.id}/grant-access`, {
         app_access_list: updatedApps,
@@ -404,11 +405,12 @@ export const TesterConsole: React.FC = () => {
   };
 
   // Filtered Testers list
-  const filteredTesters = testers.filter((t) => {
+  const filteredTesters = (testers || []).filter((t) => {
     const matchesSearch =
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.email.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesApp = appFilter === "all" || t.app_access_list.includes(appFilter as any);
+      (t.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (t.email || "").toLowerCase().includes(searchQuery.toLowerCase());
+    const accessList = t.app_access_list || [];
+    const matchesApp = appFilter === "all" || accessList.includes(appFilter as any);
     return matchesSearch && matchesApp;
   });
 
@@ -642,7 +644,7 @@ export const TesterConsole: React.FC = () => {
                         {/* App Access Badges */}
                         <td className="py-4 px-4">
                           <div className="flex flex-wrap gap-1.5">
-                            {tester.app_access_list.map((app) => (
+                            {(tester.app_access_list || []).map((app) => (
                               <span
                                 key={app}
                                 className={`px-2 py-0.5 rounded-md font-mono text-[10px] border flex items-center space-x-1 ${
@@ -677,7 +679,7 @@ export const TesterConsole: React.FC = () => {
                                 }`}
                               />
                               <span className="font-mono text-xs capitalize text-stone-200 font-semibold">
-                                {tester.current_subscription_status.replace("_", " ")}
+                                {(tester.current_subscription_status || "sandbox_reset").replace("_", " ")}
                               </span>
                             </div>
                             <div className="text-[10px] text-emerald-400/90 font-mono">
@@ -689,7 +691,7 @@ export const TesterConsole: React.FC = () => {
                         {/* Customer ID */}
                         <td className="py-4 px-4">
                           <span className="font-mono text-[11px] text-stone-400 bg-stone-950 px-2 py-1 rounded border border-stone-800">
-                            {tester.stripeCustomerId || "cus_test_sandbox"}
+                            {tester.stripeCustomerId || "Unassigned"}
                           </span>
                         </td>
 
@@ -701,13 +703,13 @@ export const TesterConsole: React.FC = () => {
                               onClick={() => handleGrantAccess(tester, "TomeCrafter")}
                               disabled={actionLoadingId === `grant-${tester.id}-TomeCrafter`}
                               className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${
-                                tester.app_access_list.includes("TomeCrafter")
+                                (tester.app_access_list || []).includes("TomeCrafter")
                                   ? "bg-amber-950/50 text-amber-300 border-amber-500/40 hover:bg-amber-900/60"
                                   : "bg-stone-900 text-stone-500 border-stone-800 hover:text-stone-300"
                               }`}
                               title="Toggle TomeCrafter Access"
                             >
-                              TomeCrafter {tester.app_access_list.includes("TomeCrafter") ? "✓" : "+"}
+                              TomeCrafter {(tester.app_access_list || []).includes("TomeCrafter") ? "✓" : "+"}
                             </button>
 
                             {/* Toggle ForgeOS */}
@@ -715,13 +717,13 @@ export const TesterConsole: React.FC = () => {
                               onClick={() => handleGrantAccess(tester, "ForgeOS")}
                               disabled={actionLoadingId === `grant-${tester.id}-ForgeOS`}
                               className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${
-                                tester.app_access_list.includes("ForgeOS")
+                                (tester.app_access_list || []).includes("ForgeOS")
                                   ? "bg-cyan-950/50 text-cyan-300 border-cyan-500/40 hover:bg-cyan-900/60"
                                   : "bg-stone-900 text-stone-500 border-stone-800 hover:text-stone-300"
                               }`}
                               title="Toggle ForgeOS Access"
                             >
-                              ForgeOS {tester.app_access_list.includes("ForgeOS") ? "✓" : "+"}
+                              ForgeOS {(tester.app_access_list || []).includes("ForgeOS") ? "✓" : "+"}
                             </button>
 
                             {/* Toggle RLM Pro Studio */}
@@ -729,13 +731,13 @@ export const TesterConsole: React.FC = () => {
                               onClick={() => handleGrantAccess(tester, "RLM Pro Studio")}
                               disabled={actionLoadingId === `grant-${tester.id}-RLM Pro Studio`}
                               className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${
-                                tester.app_access_list.includes("RLM Pro Studio")
+                                (tester.app_access_list || []).includes("RLM Pro Studio")
                                   ? "bg-teal-950/50 text-teal-300 border-teal-500/40 hover:bg-teal-900/60"
                                   : "bg-stone-900 text-stone-500 border-stone-800 hover:text-stone-300"
                               }`}
                               title="Toggle RLM Pro Studio Access"
                             >
-                              RLM Pro {tester.app_access_list.includes("RLM Pro Studio") ? "✓" : "+"}
+                              RLM Pro {(tester.app_access_list || []).includes("RLM Pro Studio") ? "✓" : "+"}
                             </button>
 
                             {/* Toggle RL Easy Flow */}
@@ -743,13 +745,13 @@ export const TesterConsole: React.FC = () => {
                               onClick={() => handleGrantAccess(tester, "RL Easy Flow")}
                               disabled={actionLoadingId === `grant-${tester.id}-RL Easy Flow`}
                               className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${
-                                tester.app_access_list.includes("RL Easy Flow")
+                                (tester.app_access_list || []).includes("RL Easy Flow")
                                   ? "bg-emerald-950/50 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900/60"
                                   : "bg-stone-900 text-stone-500 border-stone-800 hover:text-stone-300"
                               }`}
                               title="Toggle RL Easy Flow Access"
                             >
-                              RL Easy Flow {tester.app_access_list.includes("RL Easy Flow") ? "✓" : "+"}
+                              RL Easy Flow {(tester.app_access_list || []).includes("RL Easy Flow") ? "✓" : "+"}
                             </button>
 
                             {/* Reset Stripe Sandbox Button */}
@@ -1157,7 +1159,10 @@ export const TesterConsole: React.FC = () => {
                     The H.U.M.A.N Initiative Stripe Connect Fund
                   </h3>
                   <p className="text-xs text-stone-400 font-mono">
-                    Target Connected Account: <span className="text-emerald-400">acct_1H7FundConnectStripe</span>
+                    Target Connected Account:{" "}
+                    <span className="text-emerald-400">
+                      {fundMetrics?.stripeConnectAccountId || "Configured via STRIPE_CONNECT_ACCOUNT_ID"}
+                    </span>
                   </p>
                 </div>
               </div>

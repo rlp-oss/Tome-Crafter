@@ -19,6 +19,16 @@ import {
   where,
   deleteDoc,
 } from "firebase/firestore";
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytes,
+  uploadBytesResumable,
+  getDownloadURL,
+  deleteObject,
+  StorageReference,
+  UploadTask,
+} from "firebase/storage";
 import firebaseConfigJson from "../../firebase-applet-config.json";
 
 // Initialize Firebase App
@@ -27,6 +37,17 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfigJson);
 export const auth = getAuth(app);
 const databaseId = (firebaseConfigJson as any).firestoreDatabaseId || "(default)";
 export const db = getFirestore(app, databaseId === "(default)" ? undefined : databaseId);
+export const storage = getStorage(app);
+
+// Export storage helpers
+export {
+  storageRef,
+  uploadBytes,
+  uploadBytesResumable,
+  getDownloadURL,
+  deleteObject,
+};
+export type { StorageReference, UploadTask };
 
 // Google Auth Provider configured with Google Drive scope if needed
 export const googleProvider = new GoogleAuthProvider();

@@ -162,8 +162,8 @@ export const ProjectHubModal: React.FC<ProjectHubModalProps> = ({
     return matchesSearch && matchesGenre;
   });
 
-  const totalWordsAcrossProjects = books.reduce((acc, b) => {
-    const bWords = b.chapters.reduce(
+  const totalWordsAcrossProjects = (books || []).reduce((acc, b) => {
+    const bWords = (b.chapters || []).reduce(
       (cAcc, ch) => cAcc + (ch.content ? ch.content.trim().split(/\s+/).filter(Boolean).length : 0),
       0
     );
@@ -445,7 +445,7 @@ export const ProjectHubModal: React.FC<ProjectHubModalProps> = ({
                 <div className="p-3.5 rounded-2xl bg-stone-950/80 border border-stone-800">
                   <div className="text-[10px] text-stone-500 font-mono uppercase">Total Chapters</div>
                   <div className="text-xl font-bold font-serif text-cyan-400 mt-0.5">
-                    {books.reduce((acc, b) => acc + b.chapters.length, 0)} Chapters
+                    {(books || []).reduce((acc, b) => acc + (b.chapters || []).length, 0)} Chapters
                   </div>
                 </div>
               </div>
@@ -495,7 +495,7 @@ export const ProjectHubModal: React.FC<ProjectHubModalProps> = ({
                 ) : (
                   filteredBooks.map((b) => {
                     const isActive = b.id === activeBookId;
-                    const bookWords = b.chapters.reduce(
+                    const bookWords = (b.chapters || []).reduce(
                       (acc, ch) => acc + (ch.content ? ch.content.trim().split(/\s+/).filter(Boolean).length : 0),
                       0
                     );

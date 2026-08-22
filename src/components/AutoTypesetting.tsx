@@ -289,7 +289,7 @@ export const AutoTypesetting: React.FC<AutoTypesettingProps> = ({
             <div className="space-y-3">
               <h3 className="text-center font-bold text-sm uppercase tracking-widest mb-6">Contents</h3>
               <div className="space-y-2 text-xs">
-                {book.chapters.map((ch) => (
+                {(book.chapters || []).map((ch) => (
                   <div key={ch.id} className="flex items-center justify-between border-b border-dotted border-stone-300 pb-1">
                     <span>
                       {ch.number}. {ch.title}

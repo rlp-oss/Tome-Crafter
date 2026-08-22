@@ -52,7 +52,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
   const [newAuthorWork, setNewAuthorWork] = useState("");
   const [newAuthorStripe, setNewAuthorStripe] = useState("");
 
-  const report: OriginalityReport = book.originalityReport || {
+  const defaultReport: OriginalityReport = {
     score: 100,
     authorSharePercent: 100,
     is100PercentOriginal: true,
@@ -86,6 +86,20 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
       "100% Originality Verified. High lexical diversity, authentic human author voice, zero uncredited homages. Registered as a Copyrighted Author (AI-Assisted) entitled to 100% direct royalties through H.U.M.A.N. Badge cleanroom vault.",
     lastAuditedAt: new Date().toISOString(),
   };
+
+  const rawReport = book.originalityReport;
+  const report: OriginalityReport = rawReport
+    ? {
+        ...defaultReport,
+        ...rawReport,
+        taggedAuthors: Array.isArray(rawReport.taggedAuthors) ? rawReport.taggedAuthors : [],
+        recentTransactions: Array.isArray(rawReport.recentTransactions) ? rawReport.recentTransactions : [],
+        breakdown: {
+          ...defaultReport.breakdown,
+          ...(rawReport.breakdown || {}),
+        },
+      }
+    : defaultReport;
 
   const is100 = report.score === 100;
 
@@ -179,7 +193,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
       role: newAuthorRole,
       sharePercentage: newAuthorShare,
       workReferenced: newAuthorWork.trim() || undefined,
-      stripeAccountId: newAuthorStripe.trim() || `acct_test_${Math.random().toString(16).slice(2, 8)}`,
+      stripeAccountId: newAuthorStripe.trim() || undefined,
       payoutStatus: "Active",
       totalMicroRoyaltiesReceived: 0,
     };
@@ -464,6 +478,75 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
               </div>
             </div>
           )}
+
+          {/* H.U.M.A.N. SOCIETY FUND 50% AUTHOR ROYALTY PLEDGE CARD */}
+          <div className={`p-4 rounded-2xl border transition-all ${
+            report.humanSocietyFundActive
+              ? "bg-emerald-950/70 border-emerald-500/60 shadow-lg shadow-emerald-950/40"
+              : "bg-stone-950 border-stone-800 hover:border-stone-700"
+          }`}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <div className={`p-2 rounded-xl border ${
+                  report.humanSocietyFundActive
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    : "bg-stone-900 text-stone-400 border-stone-800"
+                }`}>
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="flex items-center space-x-2">
+                    <span className="font-serif font-bold text-sm text-stone-100">
+                      The H.U.M.A.N. Society Fund (50% Royalty Pledge)
+                    </span>
+                    {report.humanSocietyFundActive && (
+                      <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        ✓ ACTIVE • LOGO ON BACK COVER
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-stone-400 leading-snug max-w-lg">
+                    Pledge 50% of the author's royalties back into the H.U.M.A.N. Society Fund to defend creator rights and ethical cleanroom covenants. Applies the verified <strong className="text-emerald-300">H.U.M.A.N. Logo to the back cover</strong> of the book.
+                  </p>
+                </div>
+              </div>
+
+              {/* Toggle Switch Button */}
+              <button
+                onClick={() => {
+                  const nextState = !report.humanSocietyFundActive;
+                  const updatedReport: OriginalityReport = {
+                    ...report,
+                    humanSocietyFundActive: nextState,
+                    humanSocietyFundPercent: 50,
+                    showHumanLogoOnBackCover: nextState,
+                    humanSocietyFundPledgedAt: nextState ? new Date().toISOString() : undefined,
+                  };
+                  onUpdateBook({
+                    ...book,
+                    originalityReport: updatedReport,
+                    formattingSettings: {
+                      ...(book.formattingSettings || {} as any),
+                      showHumanLogoOnBackCover: nextState,
+                      humanFundPledgeActive: nextState,
+                    },
+                    updatedAt: new Date().toISOString(),
+                  });
+                }}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  report.humanSocietyFundActive ? "bg-emerald-500" : "bg-stone-800"
+                }`}
+                title={report.humanSocietyFundActive ? "Disable 50% fund pledge" : "Enable 50% fund pledge"}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    report.humanSocietyFundActive ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
 
           {/* Lexical Voice Breakdown */}
           <div className="p-4 rounded-xl bg-stone-950 border border-stone-800 space-y-2">

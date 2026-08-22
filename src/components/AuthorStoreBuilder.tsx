@@ -800,9 +800,9 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
                     </p>
 
                     {/* Highlights */}
-                    {product.highlights && product.highlights.length > 0 && (
+                    {product.highlights && (product.highlights || []).length > 0 && (
                       <div className="space-y-1 pt-1">
-                        {product.highlights.slice(0, 2).map((h, i) => (
+                        {(product.highlights || []).slice(0, 2).map((h, i) => (
                           <div key={i} className="text-[11px] text-stone-400 flex items-start space-x-1.5">
                             <Check className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
                             <span className="truncate">{h}</span>
@@ -812,9 +812,9 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
                     )}
 
                     {/* External Buy Links attached */}
-                    {product.externalPurchaseLinks && product.externalPurchaseLinks.length > 0 && (
+                    {product.externalPurchaseLinks && (product.externalPurchaseLinks || []).length > 0 && (
                       <div className="pt-2 flex flex-wrap gap-1">
-                        {product.externalPurchaseLinks.map((link) => (
+                        {(product.externalPurchaseLinks || []).map((link) => (
                           <a
                             key={link.id}
                             href={link.url}
@@ -1123,8 +1123,8 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
-                      {p.externalPurchaseLinks && p.externalPurchaseLinks.length > 0 ? (
-                        p.externalPurchaseLinks.map((link) => (
+                      {p.externalPurchaseLinks && (p.externalPurchaseLinks || []).length > 0 ? (
+                        (p.externalPurchaseLinks || []).map((link) => (
                           <div
                             key={link.id}
                             className="px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-[11px] text-stone-300 flex items-center space-x-2"
@@ -1461,7 +1461,7 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-800/60">
-                  {orders.map((order) => (
+                  {(orders || []).map((order) => (
                     <tr key={order.id} className="hover:bg-stone-800/30 transition-colors">
                       <td className="py-3.5 px-4 font-mono font-bold text-amber-400">{order.orderNumber}</td>
                       <td className="py-3.5 px-4">
@@ -1470,7 +1470,7 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="space-y-0.5">
-                          {order.items.map((it, idx) => (
+                          {(order.items || []).map((it, idx) => (
                             <div key={idx} className="text-stone-300 text-[11px]">
                               {it.quantity}x {it.title}
                             </div>
@@ -1605,9 +1605,9 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
                       {product.description}
                     </p>
 
-                    {product.highlights && (
+                    {product.highlights && (product.highlights || []).length > 0 && (
                       <div className="space-y-1 pt-1">
-                        {product.highlights.map((h, idx) => (
+                        {(product.highlights || []).map((h, idx) => (
                           <div key={idx} className="text-xs text-stone-400 flex items-start space-x-1.5">
                             <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                             <span>{h}</span>
@@ -1628,9 +1628,9 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
                   </button>
 
                   {/* External Retailer Options */}
-                  {product.externalPurchaseLinks && product.externalPurchaseLinks.length > 0 && (
+                  {product.externalPurchaseLinks && (product.externalPurchaseLinks || []).length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
-                      {product.externalPurchaseLinks.map((link) => (
+                      {(product.externalPurchaseLinks || []).map((link) => (
                         <a
                           key={link.id}
                           href={link.url}

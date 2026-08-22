@@ -424,9 +424,9 @@ export function generateDefaultAuthorWebsite(book: Book): AuthorWebsiteConfig {
 
   return {
     id: `site-${book.id || "default"}`,
-    authorName: book.author || "Elena Vance",
-    tagline: `Author of Immersive ${book.genre || "Fantasy"} Novels & Chronicles`,
-    bio: `${book.author || "Elena Vance"} is a bestselling novelist crafting visceral tales of high stakes, complex magic, and unyielding characters. When not forging new realms in her studio, she explores ancient ruins and hosts deep dives for her reader guild.`,
+    authorName: book.author || "C.W. Germain",
+    tagline: `Author of Immersive ${book.genre || "Non-Fiction & Ethical AI"} Works`,
+    bio: `${book.author || "C.W. Germain"} is an author, researcher, and creator rights advocate crafting visionary works on human provenance, ethical technology, and creative evolution. When not writing or conducting research, they collaborate with creators globally to ensure equitable attribution.`,
     authorPhotoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80",
     location: "Pacific Northwest / Oxford",
     genrePreset,
@@ -441,20 +441,20 @@ export function generateDefaultAuthorWebsite(book: Book): AuthorWebsiteConfig {
     fontHeading: style.fontHeading,
     fontBody: style.fontBody,
     borderRadius: style.borderRadius,
-    heroHeadline: `Step into the Realm of ${book.title || "The Broken Crown"}`,
-    heroSubtitle: book.premise || "An ancient covenant shattered. A forgotten heir reborn. The definitive epic of loyalty and blood.",
+    heroHeadline: book.title ? `Step into the Realm of ${book.title}` : "The Official Home of The H.U.M.A.N. Initiative",
+    heroSubtitle: book.premise || "A comprehensive roadmap to ethical AI, human provenance, and creator rights in an era of automated synthesis.",
     heroCtaText: "Order on Amazon",
     heroCtaUrl: "#order",
     heroSecondaryCtaText: "Read Chapter 1 Free",
     heroSecondaryCtaUrl: "#sample",
     featuredBook: {
       id: book.id || "b1",
-      title: book.title || "The Obsidian Throne",
-      subtitle: "Book I of The Ashen Chronicles",
-      coverUrl: book.coverImageUrl || "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80",
-      tagline: "Power demands a sacrifice only the damned will pay.",
-      synopsis: book.premise || "In the sunken crypts beneath the Citadel, an unbroken seal cracks. When an outcast warrior uncovers the truth of the celestial wars, she must choose between saving an empire that betrayed her or watching the stars burn.",
-      genre: book.genre || "Epic Dark Fantasy",
+      title: book.title || "The H.U.M.A.N. Initiative",
+      subtitle: book.subtitle || "A Roadmap To Ethical AI Evolution",
+      coverUrl: book.coverImageUrl || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80",
+      tagline: "The definitive blueprint for creator rights and ethical provenance.",
+      synopsis: book.premise || "A groundbreaking exploration of ethical AI, creator cleanrooms, and human provenance in an age of automated synthesis.",
+      genre: book.genre || "Non-Fiction & Self-Help",
       price: "$16.99 Paperback / $4.99 Kindle",
       releaseDate: "Available Worldwide in Hardcover, Paperback, & Kindle Unlimited",
       isFeatured: true,
@@ -463,18 +463,18 @@ export function generateDefaultAuthorWebsite(book: Book): AuthorWebsiteConfig {
       barnesNobleUrl: "https://barnesandnoble.com",
       koboUrl: "https://kobo.com",
       signedPaperbackUrl: "https://yourauthorstore.com/signed-edition",
-      sampleChapterTitle: firstChapter?.title || "Chapter 1: The Whispering Cinders",
-      sampleChapterExcerpt: firstChapter?.content ? firstChapter.content.slice(0, 1400) : "The wind tasted of ash and frozen iron as Elian stepped onto the battlements of Oakhaven. Below, the siege fires of the Red Legion stretched into the velvet dark like a constellation of fallen stars...",
+      sampleChapterTitle: firstChapter?.title || "Chapter 1: The Genesis of Provenance",
+      sampleChapterExcerpt: firstChapter?.content ? firstChapter.content.slice(0, 1400) : "We stand at the threshold of the greatest paradigm shift in the history of creative labor. For millennia, every story told, every canvas painted, and every melody composed carried an unbroken chain of human intention...",
     },
     allBooks: [
       {
         id: "b1",
-        title: book.title || "The Obsidian Throne",
-        subtitle: "Book I of The Ashen Chronicles",
-        coverUrl: book.coverImageUrl || "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80",
-        tagline: "Power demands a sacrifice only the damned will pay.",
-        synopsis: book.premise || "An ancient covenant shattered. The definitive epic of loyalty and blood.",
-        genre: book.genre || "Epic Dark Fantasy",
+        title: book.title || "The H.U.M.A.N. Initiative",
+        subtitle: book.subtitle || "A Roadmap To Ethical AI Evolution",
+        coverUrl: book.coverImageUrl || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80",
+        tagline: "The definitive blueprint for creator rights and ethical provenance.",
+        synopsis: book.premise || "A comprehensive roadmap to ethical AI, human provenance, and creator rights.",
+        genre: book.genre || "Non-Fiction & Self-Help",
         price: "$4.99 eBook / $16.99 Print",
         releaseDate: "Bestseller - Available Now",
         isFeatured: true,
@@ -482,12 +482,12 @@ export function generateDefaultAuthorWebsite(book: Book): AuthorWebsiteConfig {
       },
       {
         id: "b2",
-        title: "The Silver Citadel",
-        subtitle: "Book II of The Ashen Chronicles",
-        coverUrl: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&auto=format&fit=crop&q=80",
-        tagline: "To conquer the light, she must master the shadows.",
-        synopsis: "The war extends into the northern archipelagos as ancient sea leviathans awaken from their millennia-long slumber.",
-        genre: book.genre || "Epic Dark Fantasy",
+        title: "The Cleanroom Protocol",
+        subtitle: "Architectures for Sovereign Authorship",
+        coverUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=600&auto=format&fit=crop&q=80",
+        tagline: "Cryptographic attribution and the new creative economy.",
+        synopsis: "The engineering blueprint for verifying machine learning training lineages and executing autonomous micro-royalties.",
+        genre: "Non-Fiction & Self-Help",
         price: "$4.99 eBook / $17.99 Print",
         releaseDate: "Coming Autumn 2026 - Pre-Order Open",
         isFeatured: false,
@@ -698,15 +698,41 @@ export function generateStandaloneHtml(config: AuthorWebsiteConfig): string {
         ` : ""}
       </div>
 
-      <!-- Hero Book Cover Display -->
+      <!-- Hero Book Cover Display with Typeset Shield -->
       <div class="lg:col-span-5 flex justify-center">
-        <div class="relative group">
-          <div class="absolute -inset-2 rounded-2xl blur-xl opacity-30 group-hover:opacity-60 transition-opacity" style="background-color: ${config.primaryColor};"></div>
-          <div class="relative rounded-2xl overflow-hidden shadow-2xl border max-w-xs sm:max-w-sm" style="border-color: ${config.primaryColor}40; background-color: ${config.cardBackgroundColor};">
-            <img src="${escapeHtml(config.featuredBook.coverUrl || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80')}" alt="${escapeHtml(config.featuredBook.title)}" class="w-full h-auto object-cover aspect-[2/3]" />
-            <div class="p-4 space-y-1 text-center" style="background-color: ${config.cardBackgroundColor}">
-              <div class="font-heading font-bold text-sm" style="color: ${config.textColor}">${escapeHtml(config.featuredBook.title)}</div>
-              <div class="text-xs" style="color: ${config.textMutedColor}">${escapeHtml(config.featuredBook.releaseDate || 'Available Worldwide')}</div>
+        <div class="relative group max-w-xs sm:max-w-sm w-full">
+          <div class="absolute -inset-2 rounded-3xl blur-xl opacity-35 group-hover:opacity-60 transition-opacity" style="background-color: ${config.primaryColor};"></div>
+          
+          <!-- Typeset 3D Book Jacket -->
+          <div class="relative rounded-2xl overflow-hidden shadow-2xl border flex flex-col justify-between p-6 aspect-[2/3] min-h-[420px] text-center" style="border-color: ${config.primaryColor}50; background-color: #0c0a09;">
+            <!-- Background Artwork -->
+            <img src="${escapeHtml(config.featuredBook.coverUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80')}" alt="${escapeHtml(config.featuredBook.title)}" class="absolute inset-0 w-full h-full object-cover" />
+            
+            <!-- High-Contrast Top & Bottom Gradient Shields to prevent ghost text bleed -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/80 pointer-events-none"></div>
+
+            <!-- Top Tag -->
+            <div class="relative z-10">
+              <span class="inline-block px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300 bg-black/60 border border-amber-400/40 backdrop-blur-md">
+                ${escapeHtml(config.featuredBook.genre || "Official Edition")}
+              </span>
+            </div>
+
+            <!-- Dynamic Typeset Center/Bottom -->
+            <div class="relative z-10 space-y-2 pt-8">
+              <h3 class="text-2xl sm:text-3xl font-heading font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] tracking-tight leading-tight">
+                ${escapeHtml(config.featuredBook.title)}
+              </h3>
+              ${config.featuredBook.subtitle ? `
+                <p class="text-xs font-serif italic text-amber-200/90 drop-shadow line-clamp-2 max-w-[240px] mx-auto">
+                  ${escapeHtml(config.featuredBook.subtitle)}
+                </p>
+              ` : ""}
+              <div class="pt-3">
+                <span class="inline-block text-xs font-mono font-bold uppercase tracking-widest text-amber-400 drop-shadow-md px-3 py-1 rounded-lg bg-black/60 border border-white/20">
+                  ${escapeHtml(config.authorName)}
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -732,7 +758,32 @@ export function generateStandaloneHtml(config: AuthorWebsiteConfig): string {
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-8 rounded-3xl border shadow-xl" style="background-color: ${config.cardBackgroundColor}; border-color: ${config.primaryColor}30;">
         <div class="lg:col-span-4 flex justify-center">
-          <img src="${escapeHtml(config.featuredBook.coverUrl || '')}" alt="${escapeHtml(config.featuredBook.title)}" class="rounded-xl shadow-2xl w-full max-w-[280px] object-cover aspect-[2/3]" />
+          <div class="relative rounded-2xl overflow-hidden shadow-2xl border flex flex-col justify-between p-5 aspect-[2/3] max-w-[280px] w-full text-center" style="border-color: ${config.primaryColor}40; background-color: #0c0a09;">
+            <img src="${escapeHtml(config.featuredBook.coverUrl || '')}" alt="${escapeHtml(config.featuredBook.title)}" class="absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/80 pointer-events-none"></div>
+            
+            <div class="relative z-10">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider text-amber-300 bg-black/60 border border-amber-400/40 backdrop-blur-md">
+                ${escapeHtml(config.featuredBook.genre)}
+              </span>
+            </div>
+
+            <div class="relative z-10 space-y-1.5 pt-6">
+              <div class="font-heading font-black text-xl text-white drop-shadow leading-tight">
+                ${escapeHtml(config.featuredBook.title)}
+              </div>
+              ${config.featuredBook.subtitle ? `
+                <div class="text-[11px] font-serif italic text-amber-200/90 drop-shadow line-clamp-2">
+                  ${escapeHtml(config.featuredBook.subtitle)}
+                </div>
+              ` : ""}
+              <div class="pt-2">
+                <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-400 px-2 py-0.5 rounded bg-black/50 border border-white/10">
+                  ${escapeHtml(config.authorName)}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="lg:col-span-8 space-y-5 flex flex-col justify-between">

@@ -12,24 +12,128 @@ import {
   ShieldCheck,
   Leaf,
   CheckCircle2,
+  Package,
+  PackageCheck,
+  FileArchive,
+  ExternalLink,
+  BookMarked,
+  Info,
+  Loader2,
+  HeartHandshake,
 } from "lucide-react";
-import { Book } from "../types";
+import { Book, PublisherPlatform, OriginalityReport } from "../types";
 import { finalizeManuscriptExport } from "../services/c2paPublishingEngine";
+import {
+  PUBLISHER_PLATFORMS,
+  generatePrintableManuscriptHTML,
+  createPublisherPackageZip,
+  calculatePrintSpine,
+} from "../services/publisherExportService";
 
 interface ExportModalProps {
   book: Book;
   onClose: () => void;
+  onUpdateBook?: (updatedBook: Book) => void;
 }
 
-export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose }) => {
+export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdateBook }) => {
+  const [activeTab, setActiveTab] = useState<"publisher_bundle" | "quick_formats">("publisher_bundle");
+  const [selectedPlatform, setSelectedPlatform] = useState<PublisherPlatform>("amazon_kdp");
+  const [isBundlingZip, setIsBundlingZip] = useState(false);
+  const [zipProgress, setZipProgress] = useState<string>("");
   const [copiedFormat, setCopiedFormat] = useState<string | null>(null);
-  const [c2paInjectedStatus, setC2paInjectedStatus] = useState<boolean>(true);
   const [lastManifestNotice, setLastManifestNotice] = useState<string | null>(null);
 
-  const totalWords = book.chapters.reduce(
-    (sum, c) => sum + (c.content ? c.content.trim().split(/\s+/).filter(Boolean).length : 0),
-    0
+  const spine = calculatePrintSpine(book);
+  const isHumanFundActive = Boolean(
+    book.originalityReport?.humanSocietyFundActive ||
+    book.formattingSettings?.humanFundPledgeActive ||
+    book.formattingSettings?.showHumanLogoOnBackCover
   );
+
+  const currentPlatformConfig = PUBLISHER_PLATFORMS[selectedPlatform] || PUBLISHER_PLATFORMS.amazon_kdp;
+
+  // Toggle H.U.M.A.N. Fund 50% Royalties & Logo
+  const handleToggleHumanFund = () => {
+    const nextState = !isHumanFundActive;
+    const updatedReport: OriginalityReport = {
+      ...(book.originalityReport || ({} as any)),
+      score: book.originalityReport?.score ?? 100,
+      taggedAuthors: book.originalityReport?.taggedAuthors || [],
+      cleanroomVerified: true,
+      c2paManifestHash: book.originalityReport?.c2paManifestHash || "0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b",
+      breakdown: book.originalityReport?.breakdown || {
+        originalHumanVoice: 85,
+        aiSynthesisNovelty: 10,
+        stylisticHomageSimilarity: 5,
+        referencedTextPercent: 0,
+      },
+      humanSocietyFundActive: nextState,
+      humanSocietyFundPercent: 50,
+      showHumanLogoOnBackCover: nextState,
+      humanSocietyFundPledgedAt: nextState ? new Date().toISOString() : undefined,
+    };
+
+    const updatedBook: Book = {
+      ...book,
+      originalityReport: updatedReport,
+      formattingSettings: {
+        ...(book.formattingSettings || ({} as any)),
+        showHumanLogoOnBackCover: nextState,
+        humanFundPledgeActive: nextState,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (onUpdateBook) {
+      onUpdateBook(updatedBook);
+    }
+  };
+
+  // Combine Book Art and PDF into Download Package (.zip)
+  const handleDownloadPublisherPackage = async () => {
+    setIsBundlingZip(true);
+    setZipProgress("Initializing C2PA manifest & packaging assets...");
+
+    try {
+      setZipProgress("Rendering typeset manuscript & back cover with H.U.M.A.N. seal...");
+      const zipBlob = await createPublisherPackageZip(book, selectedPlatform);
+      
+      setZipProgress("Finalizing compressed package (.zip)...");
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      const sanitizedTitle = book.title.replace(/[^a-zA-Z0-9_-]/g, "_");
+      a.download = `${sanitizedTitle}_${selectedPlatform.toUpperCase()}_Publishing_Package.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      setLastManifestNotice(
+        `Successfully bundled ${currentPlatformConfig.name} package with art, PDF manuscript, and H.U.M.A.N. provenance.`
+      );
+    } catch (err: any) {
+      alert("Failed to bundle publisher package: " + err.message);
+    } finally {
+      setIsBundlingZip(false);
+      setZipProgress("");
+    }
+  };
+
+  // Generate HTML for print / PDF export with C2PA metadata header & H.U.M.A.N. pledge
+  const handlePrintDocument = async () => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      alert("Please allow popups to generate the printable PDF document.");
+      return;
+    }
+
+    const htmlContent = await generatePrintableManuscriptHTML(book, selectedPlatform);
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    setLastManifestNotice("Printable PDF Window Opened • Ready for Print / Save as PDF");
+  };
 
   // Generate full markdown formatted book with injected C2PA metadata
   const generateMarkdown = async () => {
@@ -53,7 +157,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose }) => {
       md += `## About the Author\n\n${book.formattingSettings.authorBio}\n\n`;
     }
 
-    // Call finalizeManuscriptExport hook to stamp cryptographic provenance
+    if (isHumanFundActive) {
+      md += `\n---\n\n### The H.U.M.A.N. Society Fund\n`;
+      md += `*This publication pledges 50% of author net royalties to the H.U.M.A.N. Society Fund to defend creator rights and ethical cleanroom covenants.*\n\n`;
+    }
+
     const c2paResult = await finalizeManuscriptExport(md, {
       title: book.title,
       author: book.author,
@@ -62,111 +170,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose }) => {
 
     if (c2paResult?.embeddedPayload) {
       md += `\n\n${c2paResult.embeddedPayload}\n`;
-      setLastManifestNotice(`C2PA Manifest Injected (Hash: ${c2paResult.manifestHash.slice(0, 10)}...)`);
     }
 
     return md;
   };
 
-  // Generate HTML for print / PDF export with C2PA metadata header
-  const handlePrintDocument = async () => {
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      alert("Please allow popups to generate the printable PDF document.");
-      return;
-    }
-
-    const c2paResult = await finalizeManuscriptExport(book, {
-      title: book.title,
-      author: book.author,
-    });
-
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>${book.title} - ${book.author}</title>
-          <meta name="c2pa-manifest-hash" content="${c2paResult.manifestHash}" />
-          <meta name="c2pa-fairly-trained-id" content="${c2paResult.fairlyTrainedId}" />
-          <meta name="c2pa-claim-generator" content="${c2paResult.claimGenerator}" />
-          <meta name="c2pa-covenant" content="${c2paResult.covenant}" />
-          <style>
-            @page {
-              size: 6in 9in;
-              margin: 0.75in;
-            }
-            body {
-              font-family: 'Georgia', 'Garamond', serif;
-              font-size: 11pt;
-              line-height: 1.5;
-              color: #111;
-              margin: 0;
-              padding: 0;
-            }
-            .page-break { page-break-after: always; }
-            .title-page { text-align: center; padding-top: 2in; }
-            .title-page h1 { font-size: 24pt; margin-bottom: 0.2in; }
-            .title-page h3 { font-size: 13pt; font-style: italic; font-weight: normal; }
-            .title-page .author { margin-top: 1.5in; font-size: 14pt; letter-spacing: 0.05em; }
-            .c2pa-footer { margin-top: 0.5in; font-size: 8pt; color: #666; font-family: sans-serif; text-align: center; }
-            .chapter-head { text-align: center; margin-top: 1.5in; margin-bottom: 0.5in; }
-            .chapter-head h2 { font-size: 16pt; margin: 0; }
-            .chapter-head .act { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.1em; color: #555; }
-            p { text-indent: 1.5em; margin: 0; text-align: justify; }
-            p.no-indent { text-indent: 0; }
-            .scene-break { text-align: center; margin: 1em 0; }
-          </style>
-        </head>
-        <body>
-          <div class="title-page page-break">
-            <h1>${book.title}</h1>
-            ${book.subtitle ? `<h3>${book.subtitle}</h3>` : ""}
-            <div class="author">${book.author}</div>
-            <div class="c2pa-footer">
-              🌿 Verified Ethical AI Cleanroom (${c2paResult.fairlyTrainedId}) • C2PA JUMBF Manifest Injected
-            </div>
-          </div>
-
-          ${
-            book.formattingSettings?.dedicationText
-              ? `<div style="text-align:center; padding-top:2.5in; font-style:italic;" class="page-break">
-                  <p class="no-indent">"${book.formattingSettings.dedicationText}"</p>
-                 </div>`
-              : ""
-          }
-
-          ${book.chapters
-            .map(
-              (ch) => `
-            <div class="page-break">
-              <div class="chapter-head">
-                <div class="act">${ch.act || ""}</div>
-                <h2>Chapter ${ch.number}: ${ch.title}</h2>
-              </div>
-              <div>
-                ${(ch.content || "")
-                  .split("\n\n")
-                  .map((para) => `<p>${para.replace(/\n/g, "<br/>")}</p>`)
-                  .join("")}
-              </div>
-            </div>
-          `
-            )
-            .join("")}
-
-          <script>
-            window.onload = function() { window.print(); }
-          </script>
-        </body>
-      </html>
-    `;
-
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
-    setLastManifestNotice("PDF Manifest Injected Successfully");
-  };
-
-  // Download raw file helpers
   const handleDownloadFile = (content: string, filename: string, type: string) => {
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
@@ -186,6 +194,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose }) => {
       `${book.title.replace(/\s+/g, "_")}_Manuscript.md`,
       "text/markdown"
     );
+    setLastManifestNotice("Markdown Manuscript Downloaded with C2PA Header");
   };
 
   const handleCopyMarkdown = async () => {
@@ -203,6 +212,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose }) => {
 
     const exportObject = {
       ...book,
+      humanSocietyFundPledge: {
+        active: isHumanFundActive,
+        sharePercentage: 50,
+        logoAppliedToBackCover: isHumanFundActive,
+      },
       c2paManifest: {
         hash: c2paResult.manifestHash,
         fairlyTrainedId: c2paResult.fairlyTrainedId,
@@ -218,176 +232,468 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose }) => {
       `${book.title.replace(/\s+/g, "_")}_TomeCrafter_Archive.json`,
       "application/json"
     );
-    setLastManifestNotice("JSON Project Archive with C2PA Stamped");
+    setLastManifestNotice("JSON Project Archive with C2PA and Fund Details Stamped");
   };
 
+  // Count total illustrations
+  const totalIllustrations = book.chapters.reduce(
+    (sum, ch) => sum + (ch.illustrations ? ch.illustrations.length : 0),
+    0
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-stone-900 border border-stone-700 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl p-6 sm:p-8 space-y-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
+      <div className="bg-stone-900 border border-stone-700 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-stone-800 pb-4">
+        <div className="flex items-center justify-between border-b border-stone-800 p-6 bg-stone-950/80 shrink-0">
           <div className="flex items-center space-x-3">
-            <span className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
-              <Download className="w-5 h-5" />
+            <span className="p-2.5 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
+              <Package className="w-6 h-6" />
             </span>
             <div>
-              <h2 className="font-serif font-bold text-xl text-stone-100">
-                Export Manuscript & Publishing Package
-              </h2>
+              <div className="flex items-center space-x-2">
+                <h2 className="font-serif font-bold text-xl text-stone-100">
+                  Publisher Packages & Master Export Combiner
+                </h2>
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700">
+                  v2.6 C2PA Ready
+                </span>
+              </div>
               <p className="text-xs text-stone-400">
-                "{book.title}" • {book.chapters.length} Chapters • {totalWords.toLocaleString()} Words
+                "{book.title}" by {book.author} • {book.chapters.length} Chapters • ~{spine.estimatedPages} Pages ({spine.totalWords.toLocaleString()} Words) • {totalIllustrations} Scene Illustrations
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-stone-400 hover:text-stone-200">
+          <button
+            onClick={onClose}
+            className="p-2 text-stone-400 hover:text-stone-200 hover:bg-stone-800 rounded-xl transition-colors"
+          >
             ✕
           </button>
         </div>
 
-        {/* C2PA JUMBF Manifest Provenance Badge */}
-        <div className="p-3 rounded-xl bg-[#1c2217]/90 border border-[#4d633b] text-[#d4e6c3] flex items-center justify-between text-xs">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-1 rounded-lg bg-[#2d3a24] text-[#8cb86d]">
-              <Leaf className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-semibold flex items-center space-x-1.5">
-                <span>C2PA JUMBF Manifest Injector Active</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#2d3a24] text-[#a4c988] border border-[#435735]">
-                  FT-ETHIC-TOMECRAFTER-2026
-                </span>
-              </div>
-              <p className="text-[10px] text-stone-400 font-mono truncate max-w-md">
-                Hash: 0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b • Split: 5%
-              </p>
-            </div>
+        {/* C2PA Provenance & Ethical Cleanroom Status Bar */}
+        <div className="px-6 py-2.5 bg-[#171f14] border-b border-[#3b4e2d] text-[#c9dfb8] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <div className="flex items-center space-x-2">
+            <Leaf className="w-4 h-4 text-[#8cb86d]" />
+            <span className="font-semibold">C2PA JUMBF Manifest Injector:</span>
+            <span className="font-mono text-[11px] text-emerald-300">FT-ETHIC-TOMECRAFTER-2026</span>
+            <span className="text-stone-500">•</span>
+            <span className="text-stone-400 font-mono text-[10px]">
+              Spine: {spine.spineWidthInches} in ({spine.spineWidthMm} mm)
+            </span>
           </div>
-          <div className="flex items-center space-x-1 text-[#8cb86d] text-[11px] font-medium shrink-0">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Ethical Provenance</span>
-          </div>
-        </div>
-
-        {lastManifestNotice && (
-          <div className="px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs font-mono flex items-center justify-between">
-            <span>✓ {lastManifestNotice}</span>
-            <button onClick={() => setLastManifestNotice(null)} className="text-emerald-400 hover:text-emerald-200">✕</button>
-          </div>
-        )}
-
-        {/* Export Options Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          {/* Option 1: Print / PDF */}
-          <div className="p-4 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center space-x-2 text-amber-400 font-bold">
-                <Printer className="w-4 h-4" />
-                <span>Typeset Print / PDF</span>
-              </div>
-              <p className="text-stone-400 text-[11px] leading-relaxed">
-                6x9 Trade Paperback format ready with title page, page numbers, and custom typography margins.
-              </p>
-            </div>
-
-            <button
-              onClick={handlePrintDocument}
-              className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold flex items-center justify-center space-x-1.5 transition-colors"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print / Save as PDF</span>
-            </button>
-          </div>
-
-          {/* Option 2: Markdown Package */}
-          <div className="p-4 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center space-x-2 text-indigo-400 font-bold">
-                <FileText className="w-4 h-4" />
-                <span>Markdown (.md) Manuscript</span>
-              </div>
-              <p className="text-stone-400 text-[11px] leading-relaxed">
-                Universal format compatible with Scrivener, Vellum, Obsidian, and Ulysses.
-              </p>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={handleExportMarkdown}
-                className="flex-1 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium text-center"
-              >
-                Download .md
-              </button>
-              <button
-                onClick={handleCopyMarkdown}
-                className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200"
-                title="Copy markdown"
-              >
-                {copiedFormat === "markdown" ? (
-                  <Check className="w-4 h-4 text-emerald-400" />
-                ) : (
-                  <Copy className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Option 3: Publishing Bible JSON */}
-          <div className="p-4 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center space-x-2 text-emerald-400 font-bold">
-                <Code className="w-4 h-4" />
-                <span>Full Book Project (.json)</span>
-              </div>
-              <p className="text-stone-400 text-[11px] leading-relaxed">
-                Complete archive containing chapter beats, lore bible codex, cover configs, and KDP publishing kit.
-              </p>
-            </div>
-
-            <button
-              onClick={handleExportProjectJSON}
-              className="w-full py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium flex items-center justify-center space-x-1.5"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download Project JSON</span>
-            </button>
-          </div>
-
-          {/* Option 4: Plain Text */}
-          <div className="p-4 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center space-x-2 text-stone-300 font-bold">
-                <BookOpen className="w-4 h-4" />
-                <span>Plain Text (.txt)</span>
-              </div>
-              <p className="text-stone-400 text-[11px] leading-relaxed">
-                Stripped clean text without markdown or formatting tags for raw copy-pasting.
-              </p>
-            </div>
-
-            <button
-              onClick={() => {
-                const plainText = book.chapters
-                  .map((c) => `CHAPTER ${c.number}: ${c.title}\n\n${c.content || ""}\n\n`)
-                  .join("\n-------------------------\n\n");
-                handleDownloadFile(
-                  plainText,
-                  `${book.title.replace(/\s+/g, "_")}_Manuscript.txt`,
-                  "text/plain"
-                );
-              }}
-              className="w-full py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium flex items-center justify-center space-x-1.5"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download .txt</span>
-            </button>
+          <div className="flex items-center space-x-3 text-[11px]">
+            {isHumanFundActive ? (
+              <span className="flex items-center space-x-1 text-emerald-300 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>H.U.M.A.N. Fund 50% Pledge Active (Logo Applied)</span>
+              </span>
+            ) : (
+              <span className="text-stone-400">Standard 100% Author Royalty</span>
+            )}
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-end border-t border-stone-800 pt-3">
+        {/* Main Tab Navigation */}
+        <div className="flex items-center space-x-2 px-6 pt-4 border-b border-stone-800 bg-stone-900/60 shrink-0">
+          <button
+            onClick={() => setActiveTab("publisher_bundle")}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-t-xl text-xs font-bold transition-all border-t border-x ${
+              activeTab === "publisher_bundle"
+                ? "bg-stone-900 text-amber-400 border-stone-700 border-b-stone-900"
+                : "text-stone-400 hover:text-stone-200 border-transparent"
+            }`}
+          >
+            <PackageCheck className="w-4 h-4 text-amber-400" />
+            <span>Publisher Art & PDF Combiner (Amazon KDP, Ingram, etc.)</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("quick_formats")}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-t-xl text-xs font-bold transition-all border-t border-x ${
+              activeTab === "quick_formats"
+                ? "bg-stone-900 text-amber-400 border-stone-700 border-b-stone-900"
+                : "text-stone-400 hover:text-stone-200 border-transparent"
+            }`}
+          >
+            <FileText className="w-4 h-4 text-stone-400" />
+            <span>Quick Manuscript Formats (.md, .json, .txt)</span>
+          </button>
+        </div>
+
+        {/* Tab Content Body (Scrollable) */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {lastManifestNotice && (
+            <div className="p-3 rounded-2xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-xs font-mono flex items-center justify-between animate-fadeIn">
+              <div className="flex items-center space-x-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+                <span>{lastManifestNotice}</span>
+              </div>
+              <button
+                onClick={() => setLastManifestNotice(null)}
+                className="text-emerald-400 hover:text-emerald-200 ml-2"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {activeTab === "publisher_bundle" ? (
+            /* TAB 1: PUBLISHER BUNDLE & ART COMBINER */
+            <div className="space-y-6">
+              {/* Top Banner: 50% Royalties to H.U.M.A.N. Society Fund Toggle Button */}
+              <div className={`p-5 rounded-2xl border transition-all ${
+                isHumanFundActive
+                  ? "bg-gradient-to-r from-emerald-950/90 to-stone-950 border-emerald-500/60 shadow-xl shadow-emerald-950/40"
+                  : "bg-stone-950 border-stone-800 hover:border-stone-700"
+              }`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start space-x-3.5">
+                    <div className={`p-3 rounded-2xl border shrink-0 ${
+                      isHumanFundActive
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                        : "bg-stone-900 text-stone-400 border-stone-800"
+                    }`}>
+                      <HeartHandshake className="w-6 h-6" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center space-x-2 flex-wrap">
+                        <span className="font-serif font-bold text-sm sm:text-base text-stone-100">
+                          Pledge 50% Author Royalties to The H.U.M.A.N. Society Fund
+                        </span>
+                        {isHumanFundActive && (
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                            ✓ EMBLEM ON BACK COVER
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-stone-400 leading-relaxed max-w-2xl">
+                        When enabled, 50% of the author's royalties are directed back into the H.U.M.A.N. Society Fund to defend creator copyrights, fair AI training covenants, and human authorship legal protection. Automatically attaches the verified <strong className="text-emerald-300 font-semibold">H.U.M.A.N. Logo & Certified Seal</strong> to the book's back cover spread and copyright page.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-3 shrink-0 self-end sm:self-center">
+                    <button
+                      onClick={handleToggleHumanFund}
+                      className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 transition-all ${
+                        isHumanFundActive
+                          ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40"
+                          : "bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700"
+                      }`}
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>{isHumanFundActive ? "Pledge Active (50%)" : "Pledge 50% Royalties"}</span>
+                    </button>
+
+                    {/* Toggle Switch */}
+                    <button
+                      onClick={handleToggleHumanFund}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        isHumanFundActive ? "bg-emerald-500" : "bg-stone-800"
+                      }`}
+                      title={isHumanFundActive ? "Disable 50% fund pledge" : "Enable 50% fund pledge"}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          isHumanFundActive ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Publisher Platform Selector Grid */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono uppercase font-bold text-amber-400 tracking-wider">
+                    Select Target Publisher / Marketplace Format
+                  </span>
+                  <span className="text-[11px] text-stone-400">
+                    Calculates trim, spine width ({spine.spineWidthInches} in), and color profile
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {(Object.keys(PUBLISHER_PLATFORMS) as PublisherPlatform[]).map((platformKey) => {
+                    const platform = PUBLISHER_PLATFORMS[platformKey];
+                    const isSelected = selectedPlatform === platformKey;
+                    return (
+                      <button
+                        key={platformKey}
+                        onClick={() => setSelectedPlatform(platformKey)}
+                        className={`p-3 rounded-2xl border text-left transition-all relative overflow-hidden flex flex-col justify-between min-h-[90px] ${
+                          isSelected
+                            ? "bg-amber-500/15 border-amber-500/60 shadow-lg shadow-amber-950/30"
+                            : "bg-stone-950 border-stone-800 hover:border-stone-700 text-stone-400"
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className={`font-serif font-bold text-xs truncate ${isSelected ? "text-amber-300" : "text-stone-200"}`}>
+                              {platform.name.split("(")[0]}
+                            </span>
+                            {isSelected && (
+                              <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-[10px] text-stone-400 line-clamp-2 leading-tight">
+                            {platform.tagline}
+                          </p>
+                        </div>
+
+                        <div className="pt-2 flex items-center justify-between border-t border-stone-800/60 text-[9px] font-mono">
+                          <span className="text-stone-500">{platform.interiorFileExtension.toUpperCase()} + ART</span>
+                          <span className="text-amber-400/80 truncate max-w-[80px]">
+                            {platform.recommendedTrim.split(" ")[0]}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Selected Publisher Specifications & Package Combiner Card */}
+              <div className="p-6 rounded-3xl bg-stone-950 border border-stone-800 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-800 pb-4">
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <h3 className="font-serif font-bold text-base text-stone-100">
+                        {currentPlatformConfig.name} Specifications
+                      </h3>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-stone-900 border border-stone-800 text-stone-300">
+                        {currentPlatformConfig.targetFormat}
+                      </span>
+                    </div>
+                    <p className="text-xs text-stone-400">{currentPlatformConfig.tagline}</p>
+                  </div>
+
+                  <a
+                    href={currentPlatformConfig.guidelinesUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center space-x-1 text-xs text-amber-400 hover:text-amber-300 font-mono"
+                  >
+                    <span>Publisher Portal</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+
+                {/* Platform Specs Matrix */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-stone-900/90 border border-stone-800 space-y-1">
+                    <span className="text-[10px] font-mono uppercase text-stone-500 block">Recommended Trim</span>
+                    <span className="font-semibold text-stone-200">{currentPlatformConfig.recommendedTrim}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-stone-900/90 border border-stone-800 space-y-1">
+                    <span className="text-[10px] font-mono uppercase text-stone-500 block">Color Profile</span>
+                    <span className="font-semibold text-stone-200">{currentPlatformConfig.colorSpace}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-stone-900/90 border border-stone-800 space-y-1">
+                    <span className="text-[10px] font-mono uppercase text-stone-500 block">Computed Spine</span>
+                    <span className="font-semibold font-mono text-amber-300">
+                      {spine.spineWidthInches}" ({spine.spineWidthMm}mm)
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-stone-900/90 border border-stone-800 space-y-1">
+                    <span className="text-[10px] font-mono uppercase text-stone-500 block">Cover Spread Spec</span>
+                    <span className="font-semibold text-stone-200 truncate block">
+                      {currentPlatformConfig.coverRequirement}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Package Breakdown Checklist */}
+                <div className="space-y-2 p-4 rounded-2xl bg-stone-900/50 border border-stone-800/80 text-xs">
+                  <span className="text-[10px] font-mono uppercase font-bold text-stone-400 block mb-1">
+                    Package Contents Included in Combined Download (.zip):
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-stone-300">
+                    <div className="flex items-center space-x-2">
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Typeset Manuscript Interior (HTML / PDF Ready)</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Front Cover Artwork (High-Res 300 DPI)</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>
+                        Back Cover Spread with Barcode {isHumanFundActive ? "& H.U.M.A.N. Seal" : ""}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>{totalIllustrations} In-Chapter Scene Illustrations (WebP/PNG)</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>C2PA Cryptographic Provenance Manifest & Hash</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Marketplace Metadata Manifest & ISBN Specs (JSON)</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Primary Action Buttons: Combine & Download (.zip) + Save PDF */}
+                <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+                  <button
+                    onClick={handleDownloadPublisherPackage}
+                    disabled={isBundlingZip}
+                    className="w-full sm:flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-stone-950 font-bold text-sm transition-all shadow-xl shadow-amber-950/40 flex items-center justify-center space-x-2 disabled:opacity-60"
+                  >
+                    {isBundlingZip ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin text-stone-950" />
+                        <span>{zipProgress || "Bundling Publisher Archive..."}</span>
+                      </>
+                    ) : (
+                      <>
+                        <PackageCheck className="w-5 h-5 text-stone-950" />
+                        <span>Combine Book Art & PDF (Download {currentPlatformConfig.name.split(" ")[0]} .ZIP)</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    onClick={handlePrintDocument}
+                    className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-stone-800 hover:bg-stone-700 text-stone-100 font-bold text-xs border border-stone-700 flex items-center justify-center space-x-2 transition-colors shrink-0"
+                  >
+                    <Printer className="w-4 h-4 text-amber-400" />
+                    <span>Print / Save PDF Manuscript</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* TAB 2: QUICK MANUSCRIPT FORMATS */
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {/* Option 1: Print / PDF */}
+              <div className="p-5 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center space-x-2 text-amber-400 font-bold">
+                    <Printer className="w-4 h-4" />
+                    <span>Typeset Print / PDF</span>
+                  </div>
+                  <p className="text-stone-400 text-[11px] leading-relaxed">
+                    6x9 Trade Paperback format ready with title page, page numbers, C2PA provenance header, and custom typography margins.
+                  </p>
+                </div>
+
+                <button
+                  onClick={handlePrintDocument}
+                  className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold flex items-center justify-center space-x-1.5 transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print / Save as PDF</span>
+                </button>
+              </div>
+
+              {/* Option 2: Markdown Package */}
+              <div className="p-5 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center space-x-2 text-indigo-400 font-bold">
+                    <FileText className="w-4 h-4" />
+                    <span>Markdown (.md) Manuscript</span>
+                  </div>
+                  <p className="text-stone-400 text-[11px] leading-relaxed">
+                    Universal format compatible with Scrivener, Vellum, Obsidian, and Ulysses with C2PA metadata.
+                  </p>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={handleExportMarkdown}
+                    className="flex-1 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium text-center"
+                  >
+                    Download .md
+                  </button>
+                  <button
+                    onClick={handleCopyMarkdown}
+                    className="p-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200"
+                    title="Copy markdown"
+                  >
+                    {copiedFormat === "markdown" ? (
+                      <Check className="w-4 h-4 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Option 3: Publishing Bible JSON */}
+              <div className="p-5 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center space-x-2 text-emerald-400 font-bold">
+                    <Code className="w-4 h-4" />
+                    <span>Full Book Project (.json)</span>
+                  </div>
+                  <p className="text-stone-400 text-[11px] leading-relaxed">
+                    Complete archive containing chapter beats, lore bible codex, cover configs, H.U.M.A.N. pledge, and KDP publishing kit.
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleExportProjectJSON}
+                  className="w-full py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium flex items-center justify-center space-x-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Project JSON</span>
+                </button>
+              </div>
+
+              {/* Option 4: Plain Text */}
+              <div className="p-5 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center space-x-2 text-stone-300 font-bold">
+                    <BookOpen className="w-4 h-4" />
+                    <span>Plain Text (.txt)</span>
+                  </div>
+                  <p className="text-stone-400 text-[11px] leading-relaxed">
+                    Stripped clean text without markdown or formatting tags for raw copy-pasting and text analysis.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => {
+                    const plainText = book.chapters
+                      .map((c) => `CHAPTER ${c.number}: ${c.title}\n\n${c.content || ""}\n\n`)
+                      .join("\n-------------------------\n\n");
+                    handleDownloadFile(
+                      plainText,
+                      `${book.title.replace(/\s+/g, "_")}_Manuscript.txt`,
+                      "text/plain"
+                    );
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium flex items-center justify-center space-x-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download .txt</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Modal Footer */}
+        <div className="flex items-center justify-between border-t border-stone-800 p-4 px-6 bg-stone-950/90 shrink-0">
+          <div className="flex items-center space-x-2 text-xs text-stone-500">
+            <span>ISBN: {book.publishingKit?.isbn || "978-1-95482-104-9"}</span>
+            <span>•</span>
+            <span>Imprint: {book.publishingKit?.publisherImprint || "Aether & Iron Press"}</span>
+          </div>
+
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-medium"
+            className="px-6 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold transition-colors"
           >
             Close
           </button>

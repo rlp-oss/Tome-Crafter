@@ -173,11 +173,11 @@ export const BuildIdeaBox: React.FC<BuildIdeaBoxProps> = ({
 
   const handleUpdateChapter = (actId: string, chapterId: string, updatedFields: Partial<any>) => {
     if (!generatedOutline) return;
-    const newActs = generatedOutline.acts.map((act) => {
+    const newActs = (generatedOutline.acts || []).map((act) => {
       if (act.id !== actId) return act;
       return {
         ...act,
-        chapters: act.chapters.map((ch) => {
+        chapters: (act.chapters || []).map((ch) => {
           if (ch.id !== chapterId) return ch;
           return { ...ch, ...updatedFields };
         }),
@@ -188,10 +188,10 @@ export const BuildIdeaBox: React.FC<BuildIdeaBoxProps> = ({
 
   const handleAddChapterToAct = (actId: string) => {
     if (!generatedOutline) return;
-    const targetAct = generatedOutline.acts.find((a) => a.id === actId);
+    const targetAct = (generatedOutline.acts || []).find((a) => a.id === actId);
     if (!targetAct) return;
 
-    const totalChapters = generatedOutline.acts.reduce((sum, a) => sum + a.chapters.length, 0);
+    const totalChapters = (generatedOutline.acts || []).reduce((sum, a) => sum + (a.chapters || []).length, 0);
     const newChapter = {
       id: `ch-custom-${Date.now()}`,
       number: totalChapters + 1,
@@ -206,11 +206,11 @@ export const BuildIdeaBox: React.FC<BuildIdeaBoxProps> = ({
       footnotes: [],
     };
 
-    const newActs = generatedOutline.acts.map((act) => {
+    const newActs = (generatedOutline.acts || []).map((act) => {
       if (act.id !== actId) return act;
       return {
         ...act,
-        chapters: [...act.chapters, newChapter],
+        chapters: [...(act.chapters || []), newChapter],
       };
     });
 
@@ -219,11 +219,11 @@ export const BuildIdeaBox: React.FC<BuildIdeaBoxProps> = ({
 
   const handleDeleteChapter = (actId: string, chapterId: string) => {
     if (!generatedOutline) return;
-    const newActs = generatedOutline.acts.map((act) => {
+    const newActs = (generatedOutline.acts || []).map((act) => {
       if (act.id !== actId) return act;
       return {
         ...act,
-        chapters: act.chapters.filter((ch) => ch.id !== chapterId),
+        chapters: (act.chapters || []).filter((ch) => ch.id !== chapterId),
       };
     });
     setGeneratedOutline({ ...generatedOutline, acts: newActs });
@@ -930,7 +930,7 @@ export const BuildIdeaBox: React.FC<BuildIdeaBoxProps> = ({
             {/* TAB: OUTLINE & CHAPTER BREAKDOWN */}
             {activeTab === "outline" && (
               <div className="space-y-6">
-                {generatedOutline.acts.map((act) => {
+                {(generatedOutline.acts || []).map((act) => {
                   const isActExpanded = expandedActs[act.id] !== false;
                   return (
                     <div
@@ -963,7 +963,7 @@ export const BuildIdeaBox: React.FC<BuildIdeaBoxProps> = ({
 
                         <div className="flex items-center space-x-3 text-xs text-stone-400">
                           <span className="font-mono font-medium">
-                            {act.chapters.length} Chapters
+                            {(act.chapters || []).length} Chapters
                           </span>
                           {isActExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </div>
@@ -972,7 +972,7 @@ export const BuildIdeaBox: React.FC<BuildIdeaBoxProps> = ({
                       {/* Chapters in this Act */}
                       {isActExpanded && (
                         <div className="p-4 space-y-3.5">
-                          {act.chapters.map((ch, chIdx) => (
+                          {(act.chapters || []).map((ch, chIdx) => (
                             <div
                               key={ch.id}
                               className="p-4 rounded-xl bg-stone-900/90 border border-stone-800 hover:border-amber-500/30 transition-all space-y-3"
@@ -1102,13 +1102,13 @@ export const BuildIdeaBox: React.FC<BuildIdeaBoxProps> = ({
                                   </span>
                                 </div>
 
-                                {ch.footnotes && ch.footnotes.length > 0 && (
+                                {ch.footnotes && (ch.footnotes || []).length > 0 && (
                                   <div className="flex items-center space-x-1.5">
                                     <Bookmark className="w-3 h-3 text-amber-400" />
                                     <span className="text-amber-300 text-[10px]">
-                                      {ch.footnotes.length} Footnote{ch.footnotes.length > 1 ? "s" : ""}:
+                                      {(ch.footnotes || []).length} Footnote{(ch.footnotes || []).length > 1 ? "s" : ""}:
                                     </span>
-                                    {ch.footnotes.map((f, i) => (
+                                    {(ch.footnotes || []).map((f, i) => (
                                       <span
                                         key={i}
                                         className="font-mono text-[9px] px-1 py-0.2 rounded bg-amber-500/20 text-amber-300"

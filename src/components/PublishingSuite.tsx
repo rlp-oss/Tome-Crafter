@@ -36,7 +36,7 @@ export const PublishingSuite: React.FC<PublishingSuiteProps> = ({
   const [isGeneratingKit, setIsGeneratingKit] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const kit = book.publishingKit || {
+  const defaultKit = {
     salesBlurb: {
       hook: "A forgotten discovery. An ancient conspiracy. The clock is ticking.",
       body: `In the candlelit spires of Oakhaven, Doctor Evelyn Vance unearths a forbidden formula capable of rewriting human mortality. But when the Iron Inquisitors breach her laboratory, she must flee with a relic she barely understands.\n\nFlung into a world of airship piracy and shadowy dynasties, Evelyn must forge an alliance with a disgraced sky-captain before the alchemical secret tears the empire apart.`,
@@ -72,6 +72,23 @@ export const PublishingSuite: React.FC<PublishingSuiteProps> = ({
       "1. Build ARC (Advance Reader Copy) team of 50 reviewers.\n2. 3-week pre-order discount campaign at $2.99.\n3. Newsletter swap with top fantasy authors.",
     isbn: "978-1-95482-104-9",
     publisherImprint: "Aether & Iron Press",
+  };
+
+  const rawKit = book.publishingKit;
+  const kit = {
+    ...defaultKit,
+    ...(rawKit || {}),
+    salesBlurb: {
+      ...defaultKit.salesBlurb,
+      ...(rawKit?.salesBlurb || {}),
+    },
+    amazonKeywords: rawKit?.amazonKeywords && rawKit.amazonKeywords.length > 0 ? rawKit.amazonKeywords : defaultKit.amazonKeywords,
+    bisacCategories: rawKit?.bisacCategories && rawKit.bisacCategories.length > 0 ? rawKit.bisacCategories : defaultKit.bisacCategories,
+    compTitles: rawKit?.compTitles && rawKit.compTitles.length > 0 ? rawKit.compTitles : defaultKit.compTitles,
+    pricingRecommendations: {
+      ...defaultKit.pricingRecommendations,
+      ...(rawKit?.pricingRecommendations || {}),
+    },
   };
 
   const handleCopy = (text: string, key: string) => {
@@ -295,7 +312,7 @@ export const PublishingSuite: React.FC<PublishingSuiteProps> = ({
                 Comparative Titles ("For Readers of...")
               </span>
               <div className="flex flex-wrap gap-2">
-                {kit.compTitles.map((comp, idx) => (
+                {(kit.compTitles || []).map((comp, idx) => (
                   <span
                     key={idx}
                     className="px-3 py-1.5 rounded-xl bg-stone-950 border border-stone-800 text-xs font-serif text-amber-300"

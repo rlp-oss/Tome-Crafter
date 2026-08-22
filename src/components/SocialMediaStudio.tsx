@@ -275,7 +275,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
       if (res.imageUrl) {
         setCurrentReel((prev) => ({
           ...prev,
-          scenes: prev.scenes.map((sc) =>
+          scenes: (prev.scenes || []).map((sc) =>
             sc.id === sceneId ? { ...sc, visualUrl: res.imageUrl || undefined, visualType: "ai_image" } : sc
           ),
         }));
@@ -290,7 +290,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
   // Handler: AI Gemini TTS Voice Synthesis
   const handleGenerateTTSVoiceOver = async () => {
     try {
-      const script = currentReel.fullScript || currentReel.scenes.map((s) => s.scriptText).join(" ");
+      const script = currentReel.fullScript || (currentReel.scenes || []).map((s) => s.scriptText).join(" ");
       const res = await apiService.generateVoiceOverTTS({
         text: script,
         voiceName: currentReel.voiceOver.voiceName,
@@ -464,7 +464,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
                   onChange={(e) => setSelectedChapterId(e.target.value)}
                   className="w-full bg-stone-950 border border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-200 focus:outline-none focus:border-rose-500"
                 >
-                  {book.chapters.map((ch) => (
+                  {(book.chapters || []).map((ch) => (
                     <option key={ch.id} value={ch.id}>
                       Chapter {ch.number}: {ch.title}
                     </option>
@@ -563,7 +563,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
                   <span>Author & Publisher Mentions</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {currentReel.activeMentions.map((m, idx) => (
+                  {(currentReel.activeMentions || []).map((m, idx) => (
                     <span
                       key={idx}
                       className="text-xs px-2.5 py-1 rounded-lg bg-stone-950 border border-stone-800 text-rose-300 font-mono"
@@ -581,7 +581,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
                   <span>Curated BookTok Tags</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {currentReel.activeHashtags.map((tag, idx) => (
+                  {(currentReel.activeHashtags || []).map((tag, idx) => (
                     <span
                       key={idx}
                       className="text-xs px-2.5 py-1 rounded-lg bg-stone-950 border border-stone-800 text-amber-300 font-mono"
@@ -676,8 +676,8 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
 
                     {/* Mentions and hashtags */}
                     <div className="text-[10px] font-mono text-stone-300 flex flex-wrap gap-1 leading-tight">
-                      <span className="text-rose-400 font-bold">{currentReel.activeMentions[0]}</span>
-                      {currentReel.activeHashtags.slice(0, 3).map((t, idx) => (
+                      <span className="text-rose-400 font-bold">{currentReel.activeMentions?.[0] || ""}</span>
+                      {(currentReel.activeHashtags || []).slice(0, 3).map((t, idx) => (
                         <span key={idx} className="text-amber-300">{t}</span>
                       ))}
                     </div>
@@ -853,7 +853,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
                     [HOOK: 0:00 - 0:03] • {currentReel.hookHeadline}
                   </div>
 
-                  {currentReel.scenes.map((scene, idx) => (
+                  {(currentReel.scenes || []).map((scene, idx) => (
                     <div key={scene.id} className="space-y-2 border-l-2 border-rose-500/40 pl-4">
                       <div className="text-xs font-mono text-stone-500 uppercase">
                         Scene {idx + 1} ({scene.durationSec}s) — {scene.headline}
@@ -1006,7 +1006,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {currentReel.scenes.map((scene, idx) => (
+            {(currentReel.scenes || []).map((scene, idx) => (
               <div
                 key={scene.id}
                 className="bg-stone-900 border border-stone-800 rounded-2xl p-4 space-y-3.5 shadow-md flex flex-col justify-between"
@@ -1020,7 +1020,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
                       onClick={() =>
                         setCurrentReel((prev) => ({
                           ...prev,
-                          scenes: prev.scenes.filter((s) => s.id !== scene.id),
+                          scenes: (prev.scenes || []).filter((s) => s.id !== scene.id),
                         }))
                       }
                       className="text-stone-500 hover:text-rose-400 p-1"
@@ -1060,7 +1060,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
                       onChange={(e) =>
                         setCurrentReel((prev) => ({
                           ...prev,
-                          scenes: prev.scenes.map((s) => (s.id === scene.id ? { ...s, headline: e.target.value } : s)),
+                          scenes: (prev.scenes || []).map((s) => (s.id === scene.id ? { ...s, headline: e.target.value } : s)),
                         }))
                       }
                       className="w-full bg-stone-950 border border-stone-800 rounded-lg px-2.5 py-1.5 text-xs text-stone-200"
@@ -1076,7 +1076,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ book, onUp
                       onChange={(e) =>
                         setCurrentReel((prev) => ({
                           ...prev,
-                          scenes: prev.scenes.map((s) => (s.id === scene.id ? { ...s, scriptText: e.target.value } : s)),
+                          scenes: (prev.scenes || []).map((s) => (s.id === scene.id ? { ...s, scriptText: e.target.value } : s)),
                         }))
                       }
                       className="w-full bg-stone-950 border border-stone-800 rounded-lg px-2.5 py-1.5 text-xs text-stone-200"

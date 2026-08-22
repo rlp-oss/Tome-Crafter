@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   CreditCard,
   Zap,
+  Settings,
 } from "lucide-react";
 import { Book } from "../types";
 import { HumanEthicalBadge } from "./HumanEthicalBadge";
@@ -42,7 +43,8 @@ export type ActiveTab =
   | "art"
   | "typesetting"
   | "publishing"
-  | "testers";
+  | "testers"
+  | "settings";
 
 interface NavbarProps {
   books: Book[];
@@ -99,6 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: "publishing", label: "Publishing Suite", icon: <BookOpenCheck className="w-4 h-4" />, badge: "KDP" },
     { id: "website", label: "Author Website", icon: <Globe className="w-4 h-4" />, badge: "Design Studio" },
     { id: "testers", label: "Tester Console", icon: <Radio className="w-4 h-4" />, badge: "CRM / Sandbox" },
+    { id: "settings", label: "Studio Settings", icon: <Settings className="w-4 h-4" />, badge: "Protected" },
   ];
 
   return (
@@ -151,10 +154,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-80 bg-stone-900 border border-stone-700 rounded-2xl shadow-2xl z-50 py-2">
                     <div className="px-3 py-1.5 text-xs font-semibold text-stone-400 uppercase tracking-wider flex items-center justify-between">
                       <span>Your Projects</span>
-                      <span className="text-[10px] font-mono text-amber-400">{books.length} Active</span>
+                      <span className="text-[10px] font-mono text-amber-400">{(books || []).length} Active</span>
                     </div>
                     <div className="max-h-60 overflow-y-auto">
-                      {books.map((b) => (
+                      {(books || []).map((b) => (
                         <button
                           key={b.id}
                           onClick={() => {
@@ -162,7 +165,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                             setDropdownOpen(false);
                           }}
                           className={`w-full text-left px-3 py-2 text-xs sm:text-sm flex items-center justify-between hover:bg-stone-800 transition-colors ${
-                            b.id === activeBook.id
+                            b.id === activeBook?.id
                               ? "bg-amber-500/10 text-amber-300 font-medium"
                               : "text-stone-300"
                           }`}
@@ -172,10 +175,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <div className="text-[11px] text-stone-400 flex items-center space-x-1.5">
                               <span>{b.genre}</span>
                               <span>•</span>
-                              <span>{b.chapters.length} Ch.</span>
+                              <span>{(b.chapters || []).length} Ch.</span>
                             </div>
                           </div>
-                          {b.id === activeBook.id && (
+                          {b.id === activeBook?.id && (
                             <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
                           )}
                         </button>

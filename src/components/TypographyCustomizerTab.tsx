@@ -144,7 +144,7 @@ export const TypographyCustomizerTab: React.FC<TypographyCustomizerTabProps> = (
   // Auto-Format Entire Manuscript Engine (Quotes, dashes, ellipses, double spaces)
   const handleAutoFormatManuscript = () => {
     let modifiedChaptersCount = 0;
-    const updatedChapters = book.chapters.map((ch) => {
+    const updatedChapters = (book.chapters || []).map((ch) => {
       if (!ch.content) return ch;
       let text = ch.content;
 
@@ -578,7 +578,7 @@ export const TypographyCustomizerTab: React.FC<TypographyCustomizerTabProps> = (
                 onChange={(e) => setPreviewChapterIndex(Number(e.target.value))}
                 className="px-3 py-1 rounded-lg bg-stone-950 border border-stone-700 text-stone-200 text-xs"
               >
-                {book.chapters.map((ch, idx) => (
+                {(book.chapters || []).map((ch, idx) => (
                   <option key={ch.id} value={idx}>
                     Chapter {ch.number}: {ch.title}
                   </option>
