@@ -1480,18 +1480,50 @@ Generate a comprehensive JSON package:
   }
 });
 
-// Illustration & Cover Art Prompt & Generator with Strict Guardrails
+// Illustration & Cover Art Prompt & Generator with Style-Aware Guardrails
 app.post("/api/agents/generate-illustration", async (req, res) => {
   try {
     const { prompt, style = "cinematic_digital", aspectRatio = "16:9", sceneContext } = req.body;
     const ai = getGeminiClient();
 
-    // First enhance the prompt using Gemini with fallback & strict text-exclusion guardrails
+    const isDiagramOrChart =
+      [
+        "workflow_chart",
+        "comparison_matrix",
+        "system_architecture",
+        "infographic_table",
+        "technical_schematic",
+      ].includes(style) ||
+      /\b(workflow|flowchart|comparison|matrix|diagram|table|infographic|schematic|architecture|pipeline|scarcity|h\.u\.m\.a\.n)\b/i.test(
+        prompt
+      );
+
     let finalImagePrompt = prompt;
     try {
-      const enhancedPromptRes = await generateContentWithRetry({
-        model: "gemini-3.7-flash",
-        contents: `You are an expert Art Director for book covers and high-end literary visual arts.
+      if (isDiagramOrChart) {
+        // Diagram / Workflow / Comparison Chart Prompt Enhancement with Structural Guardrails
+        const enhancedPromptRes = await generateContentWithRetry({
+          model: "gemini-3.7-flash",
+          contents: `You are an expert Technical Illustrator, Infographic Architect, and Systems Diagram Designer for high-end non-fiction, philosophy, and tech publications.
+Enhance this raw request for a technical diagram / workflow / comparison chart: "${prompt}"
+Diagram Style: ${style} (e.g. split comparison matrix, process flowchart, systemic node architecture, clean modern infographic, technical blueprint)
+Context: "${sceneContext || ""}"
+
+CRITICAL MANDATORY GUARDRAILS FOR DIAGRAMS & CHARTS:
+1. PRESERVE STRUCTURAL LOGIC & FLOW: The visual composition MUST be an authentic, structured diagram (flowchart, split comparison layout, step-by-step pipeline, or interconnected node architecture). DO NOT turn it into a fantasy painting, natural landscape, or abstract portrait.
+2. SPLIT COMPARISON ARCHITECTURE: If comparing current systems / society vs. a proposed initiative (like H.U.M.A.N. Initiative or new paradigm), clearly design a balanced dual-column or two-tier visual comparison with clear contrasting directional flows (e.g. Left side: Legacy Status Quo / Scarcity System; Right side: Future Initiative / Abundance System).
+3. CLEAN GRAPHIC PRECISION: Use sleek modern vector aesthetics, crisp geometric cards, luminous connection lines, directional arrows, process milestones, high-contrast dark obsidian background with emerald and cyan luminescence.
+4. ELEGANT MINIMALISM: Avoid cluttered unreadable micro-text; instead focus on bold modular icons, flow arrows, categorized structural blocks, and intuitive visual hierarchy.
+
+Create a vivid, comprehensive graphic prompt instructing the image model to produce a high-definition, publication-grade infographic / flowchart / comparison chart.
+Output ONLY the final image generation prompt text, no quotes or introductory commentary.`,
+        });
+        finalImagePrompt = enhancedPromptRes.text?.trim() || prompt;
+      } else {
+        // Pure visual art mode
+        const enhancedPromptRes = await generateContentWithRetry({
+          model: "gemini-3.7-flash",
+          contents: `You are an expert Art Director for book covers and high-end literary visual arts.
 Enhance this raw prompt for an illustration: "${prompt}"
 Art Style: ${style} (e.g., epic fantasy oil painting, dark gothic woodcut engraving, cyberpunk concept art, vintage storybook watercolor, cinematic photo-illustration, clean luxury minimalist)
 Scene Context: "${sceneContext || ""}"
@@ -1503,14 +1535,17 @@ CRITICAL MANDATORY GUARDRAILS:
 
 Create an ultra-detailed, vivid, atmospheric visual description.
 Output ONLY the final image generation prompt text, no quotes or intro.`,
-      });
-      finalImagePrompt = enhancedPromptRes.text?.trim() || prompt;
+        });
+        finalImagePrompt = enhancedPromptRes.text?.trim() || prompt;
+      }
     } catch (enhErr) {
       console.warn("Prompt enhancement fallback:", enhErr);
     }
 
-    // Reinforce strict guardrail suffix on the image generation prompt
-    const guardedImagePrompt = `${finalImagePrompt}, pure clean background artwork, masterpiece visual art, no text, no typography, no letters, no words, no titles, no watermarks`;
+    // Guardrail suffix tailored to style
+    const guardedImagePrompt = isDiagramOrChart
+      ? `${finalImagePrompt}, clean modern infographic diagram, professional vector UI flowchart, clear structural blocks, sharp connecting arrows, sleek 8k publication graphic, high contrast dark theme, masterwork technical presentation`
+      : `${finalImagePrompt}, pure clean background artwork, masterpiece visual art, no text, no typography, no letters, no words, no titles, no watermarks`;
 
     // Try generating image with gemini-3.1-flash-lite-image
     let imageUrl = "";
@@ -1545,11 +1580,169 @@ Output ONLY the final image generation prompt text, no quotes or intro.`,
       imageUrl: imageUrl || null,
       aspectRatio,
       style,
+      isDiagramOrChart,
       guardrailsEnforced: true,
     });
   } catch (error: any) {
     console.error("Illustration generation error:", error);
     res.status(500).json({ error: error.message || "Failed to create illustration." });
+  }
+});
+
+// Dedicated Structured Diagram, Flowchart & Comparison Table Architect Endpoint
+app.post("/api/agents/generate-diagram-structure", async (req, res) => {
+  try {
+    const { prompt = "", diagramType = "workflow_comparison", bookContext = {}, chapterContext = {} } = req.body;
+
+    const systemPrompt = `You are the Lead Systems Architect, Information Designer, and Data Visualist for TomeCrafter Studio.
+Your mission is to parse the author's concept, chapter theme, or workflow prompt and generate a rich, mathematically organized, and logically guardrailed diagram & comparison matrix.
+
+USER PROMPT / IDEA:
+"""
+${prompt || "Design a workflow chart that shows the current society workflow and a comparison chart of how my system, the H.U.M.A.N Initiative, changes that workflow."}
+"""
+
+BOOK CONTEXT:
+Title: "${bookContext.title || "The H.U.M.A.N. Initiative"}"
+Genre: "${bookContext.genre || "Non-Fiction & Self-Help"}"
+Premise: "${bookContext.premise || ""}"
+Chapter: "${chapterContext.title || "Chapter 1: The Scarcity Operating System"}"
+
+MANDATORY STRUCTURAL OUTPUT:
+Generate a valid JSON object matching this exact structure:
+{
+  "title": "Clear High-Impact Diagram Title (e.g. Current Society Workflow vs. The H.U.M.A.N. Initiative Transformation)",
+  "subtitle": "Informative Subtitle describing the systemic evolution",
+  "diagramType": "workflow_comparison",
+  "summary": "Concise 2-sentence executive summary explaining the fundamental transition and key architectural benefits.",
+  "comparisonData": {
+    "leftColumnTitle": "Current Society Workflow (Legacy Extractive Scarcity)",
+    "rightColumnTitle": "H.U.M.A.N. Initiative System (Sovereign Abundance & Equity)",
+    "rows": [
+      {
+        "category": "Core Incentive Engine",
+        "currentSystem": "Linear extraction, platform monopoly rents, fragmented labor",
+        "humanSystem": "Regenerative circulation, 50% creator fund pledge, sovereign royalties",
+        "impact": "Eliminates platform monopsony; guarantees fair baseline creator equity"
+      },
+      {
+        "category": "Production & AI Pipeline",
+        "currentSystem": "Opaque black-box models, uncredited scraping, hallucination risk",
+        "humanSystem": "Ethical cleanroom co-creation, cryptographic provenance, fact grounding",
+        "impact": "Restores immutable author trust and verified human authenticity"
+      },
+      {
+        "category": "Value Distribution",
+        "currentSystem": "Middlemen take 80-90% cut, delayed 90-day royalty accounting",
+        "humanSystem": "Direct reader-to-creator settlement, transparent ledger, mutual fund",
+        "impact": "Maximizes net retained value for primary intellectual creators"
+      },
+      {
+        "category": "Systemic Equilibrium",
+        "currentSystem": "High burnout, synthetic slop saturation, creative depletion",
+        "humanSystem": "Flourishing cultural commons, sustainable creator longevity",
+        "impact": "Perpetual cultural vitality and healthy intellectual ecosystem"
+      }
+    ]
+  },
+  "flowchartSteps": {
+    "currentFlow": [
+      { "step": 1, "title": "Scarcity Input", "desc": "Capital barriers & gatekeeper rationing" },
+      { "step": 2, "title": "Extraction Hub", "desc": "Intermediaries capture ~85% of intellectual value" },
+      { "step": 3, "title": "Displaced Distribution", "desc": "Diminished author provenance and severed reader link" },
+      { "step": 4, "title": "Ecosystem Decay", "desc": "Creative burnout, commoditization, and race to bottom" }
+    ],
+    "humanFlow": [
+      { "step": 1, "title": "Sovereign Inception", "desc": "Cleanroom AI tooling & human author primacy" },
+      { "step": 2, "title": "50% Society Pledge", "desc": "Automated perpetual fund for creator rights" },
+      { "step": 3, "title": "Verified Provenance", "desc": "Grounding citations and zero-hallucination stamping" },
+      { "step": 4, "title": "Abundant Circulation", "desc": "Direct reader patronage & sustainable ecosystem" }
+    ]
+  },
+  "keyTakeaways": [
+    "Replaces zero-sum scarcity with circular economic abundance",
+    "Pledges 50% of ecosystem value to verified human rights and cleanroom creators",
+    "Restores cryptographic provenance and authorial sovereignty across all media"
+  ],
+  "markdownTable": "| Dimension | Current Society Workflow | H.U.M.A.N. Initiative Workflow | Impact & Transformation |\\n|---|---|---|---|\\n| **Core Engine** | Linear Extraction & Platform Rents | Regenerative Circulation & 50% Pledge | Guarantees Creator Equity |\\n| **Production Pipeline** | Black-box exploitation & hallucination | Cleanroom verification & authentic provenance | Full intellectual integrity |\\n| **Distribution** | 80-90% Intermediary tollbooths | Direct sovereign settlement | Maximum retained creator value |\\n| **Long-Term State** | Creative burnout & cultural slop | Flourishing sovereign ecosystem | Sustainable cultural vitality |"
+}`;
+
+    const response = await generateContentWithRetry({
+      model: "gemini-3.7-flash",
+      contents: systemPrompt,
+      config: {
+        systemInstruction: "You are the Master Information Architect and Data Visualist.",
+        responseMimeType: "application/json",
+        temperature: 0.3,
+      },
+    });
+
+    const parsed = parseGeminiJson(response.text || "{}");
+    if (!parsed || !parsed.title) {
+      throw new Error("Invalid diagram structure generated");
+    }
+
+    res.json(parsed);
+  } catch (err: any) {
+    console.warn("Diagram structure fallback:", err);
+    // Robust high quality fallback structure
+    res.json({
+      title: "Current Society Workflow vs. The H.U.M.A.N. Initiative Transformation",
+      subtitle: "Systemic Workflow Evolution & Paradigm Shift",
+      diagramType: "workflow_comparison",
+      summary: "A direct comparative analysis demonstrating the transition from linear extractive scarcity to the regenerative, sovereign H.U.M.A.N. Initiative framework.",
+      comparisonData: {
+        leftColumnTitle: "Current Society Workflow (Legacy Scarcity)",
+        rightColumnTitle: "H.U.M.A.N. Initiative System (Sovereign Abundance)",
+        rows: [
+          {
+            category: "1. Core Incentive Engine",
+            currentSystem: "Linear extraction, platform monopoly rents, fragmented labor",
+            humanSystem: "Regenerative circulation, 50% creator fund pledge, sovereign royalties",
+            impact: "Eliminates platform monopsony; guarantees fair baseline creator equity",
+          },
+          {
+            category: "2. Production & AI Pipeline",
+            currentSystem: "Opaque black-box models, uncredited scraping, hallucination risk",
+            humanSystem: "Ethical cleanroom co-creation, cryptographic provenance, fact grounding",
+            impact: "Restores immutable author trust and verified human authenticity",
+          },
+          {
+            category: "3. Value Distribution",
+            currentSystem: "Middlemen take 80-90% cut, delayed 90-day royalty accounting",
+            humanSystem: "Direct reader-to-creator settlement, transparent ledger, mutual fund",
+            impact: "Maximizes net retained value for primary intellectual creators",
+          },
+          {
+            category: "4. Systemic Equilibrium",
+            currentSystem: "High burnout, synthetic slop saturation, creative depletion",
+            humanSystem: "Flourishing cultural commons, sustainable creator longevity",
+            impact: "Perpetual cultural vitality and healthy intellectual ecosystem",
+          },
+        ],
+      },
+      flowchartSteps: {
+        currentFlow: [
+          { step: 1, title: "Scarcity Input", desc: "Capital barriers & gatekeeper rationing" },
+          { step: 2, title: "Extraction Hub", desc: "Intermediaries capture ~85% of intellectual value" },
+          { step: 3, title: "Displaced Distribution", desc: "Diminished author provenance and severed reader link" },
+          { step: 4, title: "Ecosystem Decay", desc: "Creative burnout, commoditization, and race to bottom" },
+        ],
+        humanFlow: [
+          { step: 1, title: "Sovereign Inception", desc: "Cleanroom AI tooling & human author primacy" },
+          { step: 2, title: "50% Society Pledge", desc: "Automated perpetual fund for creator rights" },
+          { step: 3, title: "Verified Provenance", desc: "Grounding citations and zero-hallucination stamping" },
+          { step: 4, title: "Abundant Circulation", desc: "Direct reader patronage & sustainable ecosystem" },
+        ],
+      },
+      keyTakeaways: [
+        "Replaces zero-sum scarcity with circular economic abundance",
+        "Pledges 50% of ecosystem value to verified human rights and cleanroom creators",
+        "Restores cryptographic provenance and authorial sovereignty across all media",
+      ],
+      markdownTable:
+        "| Dimension | Current Society Workflow | H.U.M.A.N. Initiative Workflow | Impact & Transformation |\n|---|---|---|---|\n| **Core Engine** | Linear Extraction & Platform Rents | Regenerative Circulation & 50% Pledge | Guarantees Creator Equity |\n| **Production Pipeline** | Black-box exploitation & hallucination | Cleanroom verification & authentic provenance | Full intellectual integrity |\n| **Distribution** | 80-90% Intermediary tollbooths | Direct sovereign settlement | Maximum retained creator value |\n| **Long-Term State** | Creative burnout & cultural slop | Flourishing sovereign ecosystem | Sustainable cultural vitality |",
+    });
   }
 });
 

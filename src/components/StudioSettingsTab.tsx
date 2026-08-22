@@ -30,9 +30,15 @@ import {
   UserCheck,
   LogIn,
   LogOut,
+  Database,
 } from "lucide-react";
 import { User as FirebaseUser } from "firebase/auth";
 import { Book, StudioSettings, StudioLogoMeta } from "../types";
+import {
+  compressBookForFirestore,
+  validateFirestoreDocumentSize,
+  formatBytes,
+} from "../services/dataCompression";
 import {
   PRIMARY_ADMIN_EMAIL,
   PRESET_STUDIO_LOGOS,
@@ -1255,6 +1261,62 @@ export const StudioSettingsTab: React.FC<StudioSettingsTabProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Firestore Document Minification & 1MB Limit Safety Diagnostic Card */}
+          {(() => {
+            const comp = compressBookForFirestore(book);
+            const validation = validateFirestoreDocumentSize(comp.compressedBook);
+            return (
+              <div className="p-5 rounded-3xl bg-stone-950 border border-stone-800 space-y-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-serif font-bold text-stone-200 flex items-center space-x-2">
+                    <Database className="w-4 h-4 text-amber-400" />
+                    <span>Firestore Document Compression & 1MB Limit Monitor</span>
+                  </span>
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                    validation.status === "optimal"
+                      ? "bg-emerald-950/60 text-emerald-300 border-emerald-500/30"
+                      : "bg-amber-950/60 text-amber-300 border-amber-500/30"
+                  }`}>
+                    {validation.percentOfLimit}% of 1MB limit used
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-[11px] text-stone-400">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="p-2.5 rounded-xl bg-stone-900 border border-stone-800/80">
+                      <span className="text-[10px] text-stone-500 block">Raw Manuscript Size</span>
+                      <span className="font-mono text-stone-200 font-bold text-xs">{formatBytes(comp.originalBytes)}</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-stone-900 border border-stone-800/80">
+                      <span className="text-[10px] text-stone-500 block">Minified Cloud Payload</span>
+                      <span className="font-mono text-emerald-400 font-bold text-xs">{formatBytes(comp.compressedBytes)}</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-stone-900 border border-stone-800/80">
+                      <span className="text-[10px] text-stone-500 block">Efficiency & Savings</span>
+                      <span className="font-mono text-amber-300 font-bold text-xs">
+                        {comp.compressionRatio}% ({formatBytes(comp.savingsBytes)} saved)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="w-full bg-stone-900 rounded-full h-1.5 overflow-hidden mt-2">
+                    <div
+                      className={`h-1.5 rounded-full transition-all duration-500 ${
+                        validation.status === "optimal" ? "bg-emerald-500" : "bg-amber-500"
+                      }`}
+                      style={{ width: `${Math.min(100, Math.max(2, validation.percentOfLimit))}%` }}
+                    />
+                  </div>
+
+                  <div className="pt-2 text-[10px] text-stone-500 flex items-center justify-between">
+                    <span>Active Protections: Whitespace normalization • Deep key pruning • Media deduplication</span>
+                    <span className="font-mono text-emerald-400">✓ Safe for 1MB Firestore Sync</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

@@ -10,6 +10,37 @@ export type Genre =
   | "Poetry & Anthology"
   | "Children's Illustrated";
 
+export interface DiagramComparisonRow {
+  category: string;
+  currentSystem: string;
+  humanSystem: string;
+  impact: string;
+}
+
+export interface DiagramFlowStep {
+  step: number;
+  title: string;
+  desc: string;
+}
+
+export interface DiagramStructurePayload {
+  title: string;
+  subtitle: string;
+  diagramType: "workflow_comparison" | "process_flowchart" | "comparison_matrix" | "system_architecture" | "infographic_table";
+  summary: string;
+  comparisonData: {
+    leftColumnTitle: string;
+    rightColumnTitle: string;
+    rows: DiagramComparisonRow[];
+  };
+  flowchartSteps: {
+    currentFlow: DiagramFlowStep[];
+    humanFlow: DiagramFlowStep[];
+  };
+  keyTakeaways: string[];
+  markdownTable: string;
+}
+
 export interface ChapterIllustration {
   id: string;
   title: string;
@@ -20,6 +51,8 @@ export interface ChapterIllustration {
   imageUrl: string;
   caption?: string;
   placement: "header" | "inline" | "fullpage" | "tail";
+  diagramData?: DiagramStructurePayload;
+  plateType?: "illustration" | "workflow_chart" | "comparison_table" | "infographic";
   createdAt: string;
 }
 
@@ -338,6 +371,8 @@ export interface Book {
   tone: string;
   targetAudience?: string;
   coverImageUrl?: string;
+  coverImage?: string;
+  frontCoverImage?: string;
   coverTitleFont?: string;
   coverAccentColor?: string;
   chapters: Chapter[];

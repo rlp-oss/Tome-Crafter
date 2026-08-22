@@ -19,9 +19,26 @@ import {
   CheckCircle2,
   Type,
   Info,
+  Workflow,
+  Table,
+  HardDrive,
+  ExternalLink,
+  FolderDown,
+  FolderArchive,
+  AlertCircle,
+  Share2,
 } from "lucide-react";
 import { Book, ChapterIllustration, Genre } from "../types";
 import { apiService } from "../services/api";
+import {
+  backupAllArtworkToGoogleDrive,
+  downloadArtworkPackageZip,
+  downloadSingleArtworkFile,
+  uploadBlobToGoogleDrive,
+  convertUrlToBlob,
+  ArtworkBackupSummary,
+} from "../services/googleDrive";
+import { DiagramStudioTab } from "./DiagramStudioTab";
 
 interface ArtStudioProps {
   book: Book;
@@ -69,7 +86,7 @@ const CURATED_CLEAN_BACKGROUNDS = [
 ];
 
 export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpenExportModal }) => {
-  const [activeSubTab, setActiveSubTab] = useState<"cover" | "illustrations">("cover");
+  const [activeSubTab, setActiveSubTab] = useState<"cover" | "illustrations" | "diagrams">("cover");
 
   // Cover Designer State
   const [coverPrompt, setCoverPrompt] = useState(
@@ -224,10 +241,138 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
     }
   };
 
+  const handleDeleteIllustration = (chId: string, illId: string) => {
+    if (!window.confirm("Remove this illustration from the manuscript?")) return;
+    const updatedChapters = book.chapters.map((ch) => {
+      if (ch.id === chId) {
+        return {
+          ...ch,
+          illustrations: (ch.illustrations || []).filter((i) => i.id !== illId),
+        };
+      }
+      return ch;
+    });
+    onUpdateBook({
+      ...book,
+      chapters: updatedChapters,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  // Artwork Backup & Download State
+  const [isBackingUpArtwork, setIsBackingUpArtwork] = useState(false);
+  const [isDownloadingZip, setIsDownloadingZip] = useState(false);
+  const [backupProgressMsg, setBackupProgressMsg] = useState("");
+  const [backupProgressPercent, setBackupProgressPercent] = useState(0);
+  const [backupSummary, setBackupSummary] = useState<ArtworkBackupSummary | null>(null);
+  const [toastNotice, setToastNotice] = useState<string | null>(null);
+  const [uploadingSingleId, setUploadingSingleId] = useState<string | null>(null);
+
+  const handleBackupAllArtwork = async () => {
+    setIsBackingUpArtwork(true);
+    setBackupSummary(null);
+    setToastNotice(null);
+    try {
+      const summary = await backupAllArtworkToGoogleDrive(book, (msg, current, total) => {
+        setBackupProgressMsg(msg);
+        setBackupProgressPercent(Math.round((current / total) * 100));
+      });
+      setBackupSummary(summary);
+      setToastNotice(`Successfully backed up ${summary.uploadedCount} artwork assets to Google Drive folder: ${summary.folderName}`);
+    } catch (err: any) {
+      alert("Google Drive Artwork Backup failed: " + (err.message || err));
+    } finally {
+      setIsBackingUpArtwork(false);
+      setBackupProgressMsg("");
+    }
+  };
+
+  const handleDownloadZipPackage = async () => {
+    setIsDownloadingZip(true);
+    try {
+      await downloadArtworkPackageZip(book);
+      setToastNotice("Complete Artwork Package (.ZIP) downloaded to your computer!");
+      setTimeout(() => setToastNotice(null), 4000);
+    } catch (err: any) {
+      alert("Failed to package artwork ZIP: " + (err.message || err));
+    } finally {
+      setIsDownloadingZip(false);
+    }
+  };
+
+  const handleDownloadSingle = async (url: string, filename: string) => {
+    try {
+      await downloadSingleArtworkFile(url, filename);
+      setToastNotice(`Downloaded "${filename}"`);
+      setTimeout(() => setToastNotice(null), 3000);
+    } catch (e: any) {
+      alert("Download failed: " + e.message);
+    }
+  };
+
+  const handleUploadSinglePlateToDrive = async (ill: ChapterIllustration, chNum: number) => {
+    setUploadingSingleId(ill.id);
+    try {
+      const { blob, mimeType, extension } = await convertUrlToBlob(ill.imageUrl, ill.title || `CH_${chNum}`);
+      const filename = `CH_${chNum}_${(ill.title || "Illustration").replace(/[^a-zA-Z0-9_-]/g, "_")}.${extension}`;
+      const res = await uploadBlobToGoogleDrive({
+        name: filename,
+        blob,
+        mimeType,
+        description: `TomeCrafter artwork for "${book.title}", Chapter ${chNum}: ${ill.title || "Plate"}`,
+      });
+      setToastNotice(`Saved "${filename}" directly to your Google Drive!`);
+      setTimeout(() => setToastNotice(null), 4000);
+    } catch (err: any) {
+      alert("Failed to upload plate to Google Drive: " + err.message);
+    } finally {
+      setUploadingSingleId(null);
+    }
+  };
+
+  const handleSaveCoverToDrive = async () => {
+    setUploadingSingleId("cover-wrap");
+    try {
+      const coverUrl = book.coverImage || book.coverImageUrl || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe";
+      const { blob, mimeType, extension } = await convertUrlToBlob(coverUrl, `${book.title} Cover Art`);
+      const filename = `${book.title.replace(/[^a-zA-Z0-9_-]/g, "_")}_Cover_Art.${extension}`;
+      await uploadBlobToGoogleDrive({
+        name: filename,
+        blob,
+        mimeType,
+        description: `Cover artwork for "${book.title}" by ${book.author}`,
+      });
+      setToastNotice(`Saved "${filename}" directly to your Google Drive!`);
+      setTimeout(() => setToastNotice(null), 4000);
+    } catch (err: any) {
+      alert("Failed to upload cover to Google Drive: " + err.message);
+    } finally {
+      setUploadingSingleId(null);
+    }
+  };
+
+  const totalArtworkAssetsCount = (book.coverImage ? 1 : 0) + (book.frontCoverImage && book.frontCoverImage !== book.coverImage ? 1 : 0) + (book.coverImageUrl ? 1 : 0) + allIllustrations.length;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Toast Notice */}
+      {toastNotice && (
+        <div className="p-3.5 rounded-2xl bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 text-xs flex items-center justify-between shadow-xl animate-fadeIn">
+          <div className="flex items-center space-x-2.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="font-medium">{toastNotice}</span>
+          </div>
+          <button
+            onClick={() => setToastNotice(null)}
+            className="text-emerald-400 hover:text-emerald-300 font-mono text-[11px]"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-3 mb-1">
             <span className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/30">
@@ -259,7 +404,7 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
           <div className="flex items-center space-x-1 bg-stone-900 p-1 rounded-xl border border-stone-800">
             <button
               onClick={() => setActiveSubTab("cover")}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all ${
                 activeSubTab === "cover"
                   ? "bg-purple-600 text-stone-100 shadow"
                   : "text-stone-400 hover:text-stone-200"
@@ -269,7 +414,7 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
             </button>
             <button
               onClick={() => setActiveSubTab("illustrations")}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all ${
                 activeSubTab === "illustrations"
                   ? "bg-purple-600 text-stone-100 shadow"
                   : "text-stone-400 hover:text-stone-200"
@@ -277,9 +422,125 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
             >
               Manuscript Illustrations ({allIllustrations.length})
             </button>
+            <button
+              onClick={() => setActiveSubTab("diagrams")}
+              className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all ${
+                activeSubTab === "diagrams"
+                  ? "bg-emerald-600 text-stone-950 font-bold shadow"
+                  : "text-emerald-400 hover:text-emerald-300"
+              }`}
+            >
+              <Workflow className="w-3.5 h-3.5" />
+              <span>Flowcharts & Tables</span>
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Global Artwork Backup & Project Export Bar */}
+      <div className="p-4 rounded-2xl bg-stone-900/90 border border-stone-800 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center space-x-3">
+          <div className="p-2.5 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/30">
+            <HardDrive className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center space-x-2">
+              <h3 className="font-semibold text-stone-100 text-sm">
+                Artwork & Media Storage Manager
+              </h3>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                {totalArtworkAssetsCount} Assets Ready
+              </span>
+            </div>
+            <p className="text-xs text-stone-400">
+              Download complete project media packages or back up all high-resolution plates directly to your Google Drive assigned folder.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={handleDownloadZipPackage}
+            disabled={isDownloadingZip}
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 font-semibold text-xs transition-all disabled:opacity-40"
+            title="Download all covers, illustrations, diagrams, and manifest as an organized ZIP archive"
+          >
+            {isDownloadingZip ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                <span>Bundling ZIP...</span>
+              </>
+            ) : (
+              <>
+                <FolderArchive className="w-3.5 h-3.5 text-amber-400" />
+                <span>Download Artwork (.ZIP)</span>
+              </>
+            )}
+          </button>
+
+          <button
+            onClick={handleBackupAllArtwork}
+            disabled={isBackingUpArtwork}
+            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition-all shadow-lg shadow-sky-950/50 disabled:opacity-40"
+            title="Upload covers, chapter illustrations, and diagrams into a dedicated Google Drive folder"
+          >
+            {isBackingUpArtwork ? (
+              <>
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <span>Syncing to Drive ({backupProgressPercent}%)...</span>
+              </>
+            ) : (
+              <>
+                <HardDrive className="w-3.5 h-3.5" />
+                <span>Backup All to Google Drive</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Backup Progress / Completion Banner */}
+      {isBackingUpArtwork && (
+        <div className="p-4 rounded-2xl bg-sky-950/60 border border-sky-500/40 text-sky-200 text-xs space-y-2 animate-fadeIn">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold">{backupProgressMsg || "Syncing artwork assets..."}</span>
+            <span className="font-mono">{backupProgressPercent}%</span>
+          </div>
+          <div className="w-full bg-stone-800 rounded-full h-2 overflow-hidden">
+            <div
+              className="bg-sky-500 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${backupProgressPercent}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {backupSummary && (
+        <div className="p-4 rounded-2xl bg-emerald-950/70 border border-emerald-500/50 text-emerald-200 text-xs space-y-3 animate-fadeIn">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span className="font-bold text-emerald-300">
+                Google Drive Backup Completed ({backupSummary.uploadedCount} items stored)
+              </span>
+            </div>
+            {backupSummary.folderLink && (
+              <a
+                href={backupSummary.folderLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center space-x-1 px-3 py-1 rounded-lg bg-emerald-900/60 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-200 text-xs font-semibold transition-colors"
+              >
+                <span>Open Folder in Drive</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+          <div className="text-[11px] text-stone-300 font-mono">
+            Assigned Drive Folder: <span className="text-emerald-300 font-bold">{backupSummary.folderName}</span>
+          </div>
+        </div>
+      )}
 
       {activeSubTab === "cover" ? (
         /* Cover Designer Mode */
@@ -726,9 +987,40 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
                 </div>
               </div>
             </div>
+
+            {/* Direct Cover Export & Google Drive Actions */}
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() =>
+                    handleDownloadSingle(
+                      book.coverImage || book.coverImageUrl || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe",
+                      `${book.title.replace(/[^a-zA-Z0-9_-]/g, "_")}_Cover_Art.png`
+                    )
+                  }
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 text-xs font-medium transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Download Cover (PNG/JPG)</span>
+                </button>
+              </div>
+
+              <button
+                onClick={handleSaveCoverToDrive}
+                disabled={uploadingSingleId === "cover-wrap"}
+                className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-sky-900/40 hover:bg-sky-900/60 border border-sky-500/40 text-sky-200 text-xs font-semibold transition-colors disabled:opacity-50"
+              >
+                {uploadingSingleId === "cover-wrap" ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <HardDrive className="w-3.5 h-3.5 text-sky-400" />
+                )}
+                <span>Save Cover to Drive</span>
+              </button>
+            </div>
           </div>
         </div>
-      ) : (
+      ) : activeSubTab === "illustrations" ? (
         /* Manuscript Illustrations Gallery Mode */
         <div className="space-y-8">
           {/* Generator Form */}
@@ -779,10 +1071,20 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
                   onChange={(e) => setSceneStyle(e.target.value)}
                   className="rounded-xl bg-stone-950 border border-stone-800 text-stone-200 p-2 focus:border-purple-500 focus:outline-none"
                 >
-                  <option value="cinematic_digital">Cinematic Digital Art</option>
-                  <option value="epic_oil_painting">Epic Oil Painting</option>
-                  <option value="gothic_woodcut">Woodcut Engraving</option>
-                  <option value="storybook_watercolor">Storybook Watercolor</option>
+                  <optgroup label="Artistic Styles">
+                    <option value="cinematic_digital">Cinematic Digital Art</option>
+                    <option value="epic_oil_painting">Epic Oil Painting</option>
+                    <option value="gothic_woodcut">Woodcut Engraving</option>
+                    <option value="storybook_watercolor">Storybook Watercolor</option>
+                    <option value="cyberpunk_concept">Cyberpunk Concept</option>
+                  </optgroup>
+                  <optgroup label="Diagrams, Flowcharts & Tables">
+                    <option value="workflow_chart">📊 Workflow & Process Flowchart</option>
+                    <option value="comparison_matrix">⚖️ Comparative Analysis Table</option>
+                    <option value="system_architecture">🔄 System Architecture & Network</option>
+                    <option value="infographic_table">📋 Structured Infographic & Metrics</option>
+                    <option value="technical_schematic">📐 Technical Blueprint & Schematic</option>
+                  </optgroup>
                 </select>
               </div>
 
@@ -794,7 +1096,7 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
                 {isGeneratingSceneArt ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Painting Scene...</span>
+                    <span>Painting Plate...</span>
                   </>
                 ) : (
                   <>
@@ -808,37 +1110,85 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
 
           {/* Illustrations Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {allIllustrations.map((item, idx) => (
-              <div
-                key={idx}
-                className="bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden shadow-lg group"
-              >
-                <div className="relative aspect-video overflow-hidden">
-                  <img
-                    src={item.illustration.imageUrl}
-                    alt={item.illustration.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-amber-300">
-                    CH {item.chapterNumber}
-                  </div>
-                </div>
+            {allIllustrations.map((item, idx) => {
+              const chapterObj = book.chapters.find((c) => c.number === item.chapterNumber);
+              return (
+                <div
+                  key={idx}
+                  className="bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden shadow-lg group flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative aspect-video overflow-hidden bg-stone-950">
+                      <img
+                        src={item.illustration.imageUrl}
+                        alt={item.illustration.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-amber-300">
+                        CH {item.chapterNumber}
+                      </div>
+                    </div>
 
-                <div className="p-4 space-y-2 text-xs">
-                  <h4 className="font-serif font-bold text-sm text-stone-100 truncate">
-                    {item.illustration.title}
-                  </h4>
-                  <p className="text-stone-400 text-[11px] line-clamp-2">
-                    {item.illustration.prompt}
-                  </p>
-                  <div className="text-[10px] text-purple-400 font-mono flex items-center justify-between pt-2 border-t border-stone-800">
-                    <span>{item.illustration.style}</span>
-                    <span>Placement: {item.illustration.placement}</span>
+                    <div className="p-4 space-y-2 text-xs">
+                      <h4 className="font-serif font-bold text-sm text-stone-100 truncate">
+                        {item.illustration.title || `Chapter ${item.chapterNumber} Plate`}
+                      </h4>
+                      <p className="text-stone-400 text-[11px] line-clamp-2">
+                        {item.illustration.prompt}
+                      </p>
+                      <div className="text-[10px] text-purple-400 font-mono flex items-center justify-between pt-2 border-t border-stone-800">
+                        <span>{item.illustration.style}</span>
+                        <span>Placement: {item.illustration.placement}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Illustration Card Action Bar */}
+                  <div className="p-3 bg-stone-950/80 border-t border-stone-800/80 flex items-center justify-between gap-2">
+                    <button
+                      onClick={() =>
+                        handleDownloadSingle(
+                          item.illustration.imageUrl,
+                          `CH_${item.chapterNumber}_${(item.illustration.title || "Illustration").replace(/[^a-zA-Z0-9_-]/g, "_")}.png`
+                        )
+                      }
+                      className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 text-[11px] font-medium transition-colors"
+                      title="Download image plate"
+                    >
+                      <Download className="w-3 h-3 text-amber-400" />
+                      <span>Download</span>
+                    </button>
+
+                    <div className="flex items-center space-x-1">
+                      <button
+                        onClick={() => handleUploadSinglePlateToDrive(item.illustration, item.chapterNumber)}
+                        disabled={uploadingSingleId === item.illustration.id}
+                        className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-sky-950/60 hover:bg-sky-900/80 border border-sky-500/40 text-sky-200 text-[11px] font-medium transition-colors disabled:opacity-50"
+                        title="Upload directly to Google Drive"
+                      >
+                        {uploadingSingleId === item.illustration.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <HardDrive className="w-3 h-3 text-sky-400" />
+                        )}
+                        <span>Drive</span>
+                      </button>
+
+                      {chapterObj && (
+                        <button
+                          onClick={() => handleDeleteIllustration(chapterObj.id, item.illustration.id)}
+                          className="p-1.5 rounded-lg text-stone-500 hover:text-red-400 hover:bg-red-950/30 transition-colors"
+                          title="Delete from Chapter"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {allIllustrations.length === 0 && (
@@ -851,6 +1201,12 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
             </div>
           )}
         </div>
+      ) : (
+        /* Diagrams, Flowcharts & Comparison Tables Studio */
+        <DiagramStudioTab
+          book={book}
+          onUpdateBook={onUpdateBook}
+        />
       )}
     </div>
   );

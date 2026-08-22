@@ -239,6 +239,8 @@ export const apiService = {
     imageUrl: string | null;
     aspectRatio: string;
     style: string;
+    isDiagramOrChart?: boolean;
+    guardrailsEnforced?: boolean;
   }> {
     const res = await fetch("/api/agents/generate-illustration", {
       method: "POST",
@@ -248,6 +250,25 @@ export const apiService = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || "Failed to create illustration.");
+    }
+    return res.json();
+  },
+
+  // Diagrams, Flowcharts & Tables Architect: Generate rich structured matrix and pipeline data
+  async generateDiagramStructure(params: {
+    prompt: string;
+    diagramType?: "workflow_comparison" | "process_flowchart" | "comparison_matrix" | "system_architecture" | "infographic_table";
+    bookContext?: Partial<Book>;
+    chapterContext?: Partial<Chapter>;
+  }): Promise<import("../types").DiagramStructurePayload> {
+    const res = await fetch("/api/agents/generate-diagram-structure", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || "Failed to generate diagram and table structure.");
     }
     return res.json();
   },

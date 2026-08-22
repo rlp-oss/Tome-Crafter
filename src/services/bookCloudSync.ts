@@ -1,101 +1,117 @@
-import { doc, setDoc } from "firebase/firestore";
-import { db } from "./firebase";
+import { doc, setDoc, getDoc } from "firebase/firestore";
+import { db, handleFirestoreError, OperationType } from "./firebase";
 import { Book } from "../types";
 import { isGoogleDriveAutoSyncEnabled, saveBookArchiveToGoogleDrive } from "./googleDrive";
+import {
+  compressBookForFirestore,
+  decompressBookFromFirestore,
+  validateFirestoreDocumentSize,
+  calculateByteSize,
+  formatBytes,
+  CompressionResult,
+  DocumentSizeValidation,
+} from "./dataCompression";
+
+export {
+  compressBookForFirestore,
+  decompressBookFromFirestore,
+  validateFirestoreDocumentSize,
+  calculateByteSize,
+  formatBytes,
+};
+export type { CompressionResult, DocumentSizeValidation };
 
 /**
- * Prepares a Book object for Firestore storage by guaranteeing its JSON payload
- * stays safely below Firestore's strict 1,048,576 byte (1MB) per-document limit.
- *
- * If heavy data (like Base64 illustration strings or massive logs) exceed 700KB,
- * it creates a lightweight representation for Firestore while preserving all manuscript text,
- * chapter outlines, character bibles, lore codex, and typesetting metadata.
+ * Prepares a Book object for Firestore storage by minifying strings, stripping unnecessary
+ * whitespace, and optimizing deep nested structures to guarantee staying below Firestore's 1MB limit.
  */
 export function prepareBookForFirestore(book: Book): Record<string, any> {
-  const jsonStr = JSON.stringify(book);
-  const totalBytes = new Blob([jsonStr]).size;
-
-  // If safely under 750KB, save directly
-  if (totalBytes < 750 * 1024) {
-    return { ...book };
+  const result = compressBookForFirestore(book);
+  if (result.originalBytes > 500000 || result.savingsBytes > 50000) {
+    console.info(
+      `[CloudSync] Minified book "${book.title}" from ${formatBytes(result.originalBytes)} to ${formatBytes(
+        result.compressedBytes
+      )} (${result.compressionRatio}% savings, ${result.optimizationsApplied.length} optimizations applied).`
+    );
   }
-
-  console.info(
-    `[CloudSync] Book "${book.title}" size (${(totalBytes / 1024).toFixed(1)} KB) exceeds cloud threshold. Optimizing payload for Firestore...`
-  );
-
-  // Deep clone book object to sanitize heavy properties
-  const sanitizedBook: Book = JSON.parse(JSON.stringify(book));
-
-  // 1. Optimize chapter illustrations (compress or placeholder data URLs if too huge)
-  if (sanitizedBook.chapters) {
-    sanitizedBook.chapters = sanitizedBook.chapters.map((ch) => {
-      if (ch.illustrations && ch.illustrations.length > 0) {
-        return {
-          ...ch,
-          illustrations: ch.illustrations.map((ill) => {
-            if (ill.imageUrl && ill.imageUrl.startsWith("data:") && ill.imageUrl.length > 45000) {
-              return {
-                ...ill,
-                // Replace large base64 with clean reference metadata for Firestore
-                imageUrl: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect fill="%23222" width="100%" height="100%"/><text fill="%23aaa" x="50%" y="50%" text-anchor="middle" font-family="sans-serif" font-size="12">Illustration Cached in Local/Drive</text></svg>`,
-              };
-            }
-            return ill;
-          }),
-        };
-      }
-      return ch;
-    });
-  }
-
-  // 2. Check Cover Image URL if excessively massive base64
-  if (
-    sanitizedBook.coverImageUrl &&
-    sanitizedBook.coverImageUrl.startsWith("data:") &&
-    sanitizedBook.coverImageUrl.length > 80000
-  ) {
-    sanitizedBook.coverImageUrl =
-      "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=1000&auto=format&fit=crop";
-  }
-
-  return {
-    ...sanitizedBook,
-    _cloudOptimized: true,
-    _lastCloudOptimization: new Date().toISOString(),
-  };
+  return result.compressedBook;
 }
 
 /**
- * Saves book to Firestore with automatic size protection and non-blocking recovery.
+ * Saves book to Firestore with automatic minification, whitespace stripping,
+ * size protection, and non-blocking background Google Drive mirroring.
  */
 export async function saveBookToFirestore(
   book: Book,
   userId: string
-): Promise<{ success: boolean; bytesSaved?: number; error?: string }> {
+): Promise<{
+  success: boolean;
+  compressionResult?: CompressionResult;
+  sizeValidation?: DocumentSizeValidation;
+  error?: string;
+}> {
   try {
-    const payload = prepareBookForFirestore(book);
+    const compression = compressBookForFirestore(book);
+    const sizeValidation = validateFirestoreDocumentSize(compression.compressedBook);
 
-    await setDoc(
-      doc(db, "books", book.id),
-      {
-        ...payload,
-        userId,
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true }
-    );
+    if (!sizeValidation.valid) {
+      console.error(
+        `[CloudSync Error] Document size (${sizeValidation.sizeFormatted}) exceeds 1MB limit.`,
+        sizeValidation
+      );
+      return {
+        success: false,
+        compressionResult: compression,
+        sizeValidation,
+        error: `Book size (${sizeValidation.sizeFormatted}) exceeds Firestore 1MB document limit.`,
+      };
+    }
 
-    // If Google Drive auto-sync is enabled, mirror the full uncompressed archive
+    const path = `books/${book.id}`;
+    try {
+      await setDoc(
+        doc(db, "books", book.id),
+        {
+          ...compression.compressedBook,
+          userId,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+    } catch (firebaseErr) {
+      handleFirestoreError(firebaseErr, OperationType.WRITE, path);
+    }
+
+    // If Google Drive auto-sync is enabled, mirror the full uncompressed archive in background
     if (isGoogleDriveAutoSyncEnabled()) {
       saveBookArchiveToGoogleDrive(book).catch((driveErr) => {
         console.warn("[CloudSync] Background Google Drive auto-sync skipped:", driveErr);
       });
     }
 
-    return { success: true };
+    return {
+      success: true,
+      compressionResult: compression,
+      sizeValidation,
+    };
   } catch (err: any) {
-    console.warn("Firestore book auto-sync warning (cached locally & in Drive):", err);
+    console.warn("Firestore book sync error:", err);
     return { success: false, error: err.message };
   }
 }
+
+/**
+ * Fetches and safely decompresses a Book document from Firestore.
+ */
+export async function loadBookFromFirestore(bookId: string): Promise<Book | null> {
+  const path = `books/${bookId}`;
+  try {
+    const snap = await getDoc(doc(db, "books", bookId));
+    if (!snap.exists()) return null;
+    return decompressBookFromFirestore(snap.data());
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+    return null;
+  }
+}
+

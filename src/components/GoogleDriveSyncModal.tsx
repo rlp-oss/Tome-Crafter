@@ -17,6 +17,10 @@ import {
   ArrowDownToLine,
   Trash2,
   Layers,
+  Image as ImageIcon,
+  FolderArchive,
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { Book } from "../types";
 import {
@@ -27,8 +31,16 @@ import {
   generateBookMarkdown,
   isGoogleDriveAutoSyncEnabled,
   setGoogleDriveAutoSyncEnabled,
+  backupAllArtworkToGoogleDrive,
+  downloadArtworkPackageZip,
+  ArtworkBackupSummary,
   GoogleDriveFile,
 } from "../services/googleDrive";
+import {
+  compressBookForFirestore,
+  validateFirestoreDocumentSize,
+  formatBytes,
+} from "../services/dataCompression";
 import { getStoredGoogleAccessToken, signInWithGoogle } from "../services/firebase";
 
 interface GoogleDriveSyncModalProps {
@@ -58,13 +70,25 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  // Calculate book size
-  const bookJsonString = JSON.stringify(book);
-  const bookSizeBytes = new Blob([bookJsonString]).size;
-  const bookSizeFormatted =
-    bookSizeBytes > 1024 * 1024
-      ? `${(bookSizeBytes / (1024 * 1024)).toFixed(2)} MB`
-      : `${(bookSizeBytes / 1024).toFixed(1)} KB`;
+  // Artwork Backup & Download State
+  const [isBackingUpArtwork, setIsBackingUpArtwork] = useState<boolean>(false);
+  const [isDownloadingZip, setIsDownloadingZip] = useState<boolean>(false);
+  const [backupProgressMsg, setBackupProgressMsg] = useState<string>("");
+  const [backupProgressPercent, setBackupProgressPercent] = useState<number>(0);
+  const [artworkBackupSummary, setArtworkBackupSummary] = useState<ArtworkBackupSummary | null>(null);
+
+  // Calculate total artwork assets
+  const totalIllustrationsCount =
+    book.chapters.reduce((sum, ch) => sum + (ch.illustrations?.length || 0), 0) +
+    (book.coverImage ? 1 : 0) +
+    (book.coverImageUrl ? 1 : 0);
+
+  // Calculate book size & Firestore compression metrics
+  const compressionResult = compressBookForFirestore(book);
+  const sizeValidation = validateFirestoreDocumentSize(compressionResult.compressedBook);
+  const bookSizeBytes = compressionResult.originalBytes;
+  const bookSizeFormatted = formatBytes(bookSizeBytes);
+  const minifiedSizeFormatted = formatBytes(compressionResult.compressedBytes);
 
   useEffect(() => {
     if (activeTab === "restore") {
@@ -140,6 +164,44 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
       setUploadError(err.message || "Failed to upload markdown to Google Drive.");
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleBackupArtwork = async () => {
+    setIsBackingUpArtwork(true);
+    setUploadError(null);
+    setUploadSuccess(null);
+    setArtworkBackupSummary(null);
+    try {
+      const summary = await backupAllArtworkToGoogleDrive(book, (msg, current, total) => {
+        setBackupProgressMsg(msg);
+        setBackupProgressPercent(Math.round((current / total) * 100));
+      });
+      setArtworkBackupSummary(summary);
+      setUploadSuccess({
+        name: summary.folderName,
+        webViewLink: summary.folderLink,
+        message: `Successfully stored ${summary.uploadedCount} artwork & media assets in Google Drive folder: ${summary.folderName}`,
+      });
+      setHasToken(true);
+    } catch (err: any) {
+      setUploadError(err.message || "Failed to backup artwork to Google Drive.");
+    } finally {
+      setIsBackingUpArtwork(false);
+      setBackupProgressMsg("");
+    }
+  };
+
+  const handleDownloadArtworkZip = async () => {
+    setIsDownloadingZip(true);
+    try {
+      await downloadArtworkPackageZip(book);
+      setStatusNotice("Complete Artwork Package (.ZIP) downloaded to your computer!");
+      setTimeout(() => setStatusNotice(null), 4000);
+    } catch (err: any) {
+      setUploadError(err.message || "Failed to download artwork ZIP package.");
+    } finally {
+      setIsDownloadingZip(false);
     }
   };
 
@@ -287,18 +349,48 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
           </div>
         )}
 
-        {/* Current Book Payload Size Banner */}
-        <div className="p-3 rounded-2xl bg-stone-950 border border-stone-800 flex items-center justify-between text-xs">
-          <div className="flex items-center space-x-2.5">
-            <Database className="w-4 h-4 text-amber-400" />
-            <div>
-              <span className="text-stone-300 font-medium">Current Project Data Size:</span>{" "}
-              <span className="font-mono text-amber-300 font-bold">{bookSizeFormatted}</span>
+        {/* Current Book Payload Size & Firestore Compression Banner */}
+        <div className="p-3.5 rounded-2xl bg-stone-950 border border-stone-800 space-y-2 text-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2.5">
+              <Database className="w-4 h-4 text-amber-400" />
+              <div>
+                <span className="text-stone-300 font-medium">Raw Manuscript:</span>{" "}
+                <span className="font-mono text-stone-200 font-bold">{bookSizeFormatted}</span>
+                <span className="text-stone-500 mx-1.5">•</span>
+                <span className="text-stone-300 font-medium">Minified Cloud:</span>{" "}
+                <span className="font-mono text-emerald-400 font-bold">{minifiedSizeFormatted}</span>
+                {compressionResult.compressionRatio > 0 && (
+                  <span className="ml-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                    -{compressionResult.compressionRatio}%
+                  </span>
+                )}
+              </div>
             </div>
+            <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md flex items-center space-x-1 ${
+              sizeValidation.status === "optimal"
+                ? "bg-emerald-950/60 text-emerald-300 border border-emerald-500/30"
+                : sizeValidation.status === "warning"
+                ? "bg-amber-950/60 text-amber-300 border border-amber-500/30"
+                : "bg-rose-950/60 text-rose-300 border border-rose-500/30"
+            }`}>
+              <ShieldCheck className="w-3 h-3" />
+              <span>{sizeValidation.percentOfLimit}% of 1MB Limit</span>
+            </span>
           </div>
-          <span className="text-[10px] font-mono text-stone-400 bg-stone-900 px-2 py-0.5 rounded-md">
-            {book.chapters.length} Chapters • {book.characters?.length || 0} Lore Entities
-          </span>
+
+          <div className="w-full bg-stone-900 rounded-full h-1.5 overflow-hidden">
+            <div
+              className={`h-1.5 rounded-full transition-all duration-500 ${
+                sizeValidation.status === "optimal"
+                  ? "bg-emerald-500"
+                  : sizeValidation.status === "warning"
+                  ? "bg-amber-500"
+                  : "bg-rose-500"
+              }`}
+              style={{ width: `${Math.min(100, Math.max(2, sizeValidation.percentOfLimit))}%` }}
+            />
+          </div>
         </div>
 
         {/* Tab 1: Backup to Drive */}
@@ -365,6 +457,85 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                 <Upload className="w-3.5 h-3.5" />
                 <span>Save .md</span>
               </button>
+            </div>
+
+            {/* Artwork & Media Package (Covers, Illustrations & Diagrams) */}
+            <div className="p-4 rounded-2xl bg-stone-950 border border-stone-800 hover:border-purple-500/40 transition-colors space-y-3">
+              <div className="flex items-start justify-between">
+                <div className="flex items-start space-x-3">
+                  <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                    <ImageIcon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <h4 className="font-semibold text-stone-100 text-sm">
+                        Artwork, Covers & Visual Plates
+                      </h4>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                        {totalIllustrationsCount} items
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-stone-400 mt-0.5">
+                      Back up full wrap covers, in-chapter scene art, and diagram plates to your assigned Google Drive folder, or download as a standalone ZIP archive.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {isBackingUpArtwork && (
+                <div className="p-3 rounded-xl bg-purple-950/40 border border-purple-500/30 text-purple-200 text-xs space-y-1.5 animate-fadeIn">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span>{backupProgressMsg || "Uploading artwork assets..."}</span>
+                    <span className="font-mono">{backupProgressPercent}%</span>
+                  </div>
+                  <div className="w-full bg-stone-800 rounded-full h-1.5 overflow-hidden">
+                    <div
+                      className="bg-purple-500 h-1.5 rounded-full transition-all duration-300"
+                      style={{ width: `${backupProgressPercent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <button
+                  onClick={handleDownloadArtworkZip}
+                  disabled={isDownloadingZip}
+                  className="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium text-xs flex items-center space-x-1.5 disabled:opacity-40 transition-colors"
+                  title="Download all artwork organized in folders as a ZIP file"
+                >
+                  {isDownloadingZip ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Bundling ZIP...</span>
+                    </>
+                  ) : (
+                    <>
+                      <FolderArchive className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Download ZIP</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  onClick={handleBackupArtwork}
+                  disabled={isBackingUpArtwork || isUploading}
+                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs flex items-center space-x-2 transition-all shadow-lg shadow-purple-950/50 disabled:opacity-40"
+                  title="Upload all artwork to an organized Google Drive folder hierarchy"
+                >
+                  {isBackingUpArtwork ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Syncing ({backupProgressPercent}%)...</span>
+                    </>
+                  ) : (
+                    <>
+                      <HardDrive className="w-3.5 h-3.5" />
+                      <span>Backup Artwork to Drive</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )}

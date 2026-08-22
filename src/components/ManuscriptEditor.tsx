@@ -34,9 +34,16 @@ import {
   ShieldAlert,
   ShieldCheck,
   Share2,
+  Download,
+  HardDrive,
 } from "lucide-react";
 import { Book, Chapter, ChapterIllustration, CritiqueResult, FootnoteReference, FactVerificationResult } from "../types";
 import { apiService } from "../services/api";
+import {
+  downloadSingleArtworkFile,
+  uploadBlobToGoogleDrive,
+  convertUrlToBlob,
+} from "../services/googleDrive";
 import { FocusModeEditor } from "./FocusModeEditor";
 import { ReadabilityBadge } from "./ReadabilityBadge";
 import { OriginalityMeter } from "./OriginalityMeter";
@@ -1300,12 +1307,21 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
                     onChange={(e) => setArtStyle(e.target.value)}
                     className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-200 p-2 focus:border-purple-500 focus:outline-none"
                   >
-                    <option value="cinematic_digital">Cinematic Digital Art</option>
-                    <option value="epic_oil_painting">Epic Fantasy Oil Painting</option>
-                    <option value="gothic_woodcut">Victorian Woodcut Engraving</option>
-                    <option value="storybook_watercolor">Classic Storybook Watercolor</option>
-                    <option value="cyberpunk_concept">Cyberpunk / Sci-Fi Concept</option>
-                    <option value="dark_charcoal">Dark Noir Charcoal Sketch</option>
+                    <optgroup label="Artistic Styles">
+                      <option value="cinematic_digital">Cinematic Digital Art</option>
+                      <option value="epic_oil_painting">Epic Fantasy Oil Painting</option>
+                      <option value="gothic_woodcut">Victorian Woodcut Engraving</option>
+                      <option value="storybook_watercolor">Classic Storybook Watercolor</option>
+                      <option value="cyberpunk_concept">Cyberpunk / Sci-Fi Concept</option>
+                      <option value="dark_charcoal">Dark Noir Charcoal Sketch</option>
+                    </optgroup>
+                    <optgroup label="Diagrams, Flowcharts & Tables">
+                      <option value="workflow_chart">📊 Workflow & Process Flowchart</option>
+                      <option value="comparison_matrix">⚖️ Comparative Analysis Table</option>
+                      <option value="system_architecture">🔄 System Architecture & Network</option>
+                      <option value="infographic_table">📋 Structured Infographic & Metrics</option>
+                      <option value="technical_schematic">📐 Technical Blueprint & Schematic</option>
+                    </optgroup>
                   </select>
                 </div>
 
