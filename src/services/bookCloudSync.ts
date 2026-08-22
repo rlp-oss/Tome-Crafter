@@ -10,7 +10,17 @@ import {
   formatBytes,
   CompressionResult,
   DocumentSizeValidation,
+  FIRESTORE_MAX_DOCUMENT_BYTES,
+  FIRESTORE_SAFE_THRESHOLD_BYTES,
 } from "./dataCompression";
+import {
+  detectFirestoreOverflow,
+  executeGoogleDriveOffload,
+  syncBookWithAutoDriveOffload,
+  loadBookWithDriveResolution,
+  OffloadDetectionResult,
+  OffloadExecutionResult,
+} from "./driveOffloadService";
 
 export {
   compressBookForFirestore,
@@ -18,8 +28,19 @@ export {
   validateFirestoreDocumentSize,
   calculateByteSize,
   formatBytes,
+  detectFirestoreOverflow,
+  executeGoogleDriveOffload,
+  syncBookWithAutoDriveOffload,
+  loadBookWithDriveResolution,
+  FIRESTORE_MAX_DOCUMENT_BYTES,
+  FIRESTORE_SAFE_THRESHOLD_BYTES,
 };
-export type { CompressionResult, DocumentSizeValidation };
+export type {
+  CompressionResult,
+  DocumentSizeValidation,
+  OffloadDetectionResult,
+  OffloadExecutionResult,
+};
 
 /**
  * Prepares a Book object for Firestore storage by minifying strings, stripping unnecessary
@@ -38,61 +59,27 @@ export function prepareBookForFirestore(book: Book): Record<string, any> {
 }
 
 /**
- * Saves book to Firestore with automatic minification, whitespace stripping,
- * size protection, and non-blocking background Google Drive mirroring.
+ * Saves book to Firestore with automatic 1MB overflow detection, minification,
+ * and automatic Google Drive offloading (leaving a metadata stub in Firestore).
  */
 export async function saveBookToFirestore(
   book: Book,
   userId: string
 ): Promise<{
   success: boolean;
+  actionTaken?: "saved_to_firestore" | "offloaded_to_drive" | "failed";
   compressionResult?: CompressionResult;
   sizeValidation?: DocumentSizeValidation;
+  offloadResult?: OffloadExecutionResult;
   error?: string;
 }> {
   try {
-    const compression = compressBookForFirestore(book);
-    const sizeValidation = validateFirestoreDocumentSize(compression.compressedBook);
-
-    if (!sizeValidation.valid) {
-      console.error(
-        `[CloudSync Error] Document size (${sizeValidation.sizeFormatted}) exceeds 1MB limit.`,
-        sizeValidation
-      );
-      return {
-        success: false,
-        compressionResult: compression,
-        sizeValidation,
-        error: `Book size (${sizeValidation.sizeFormatted}) exceeds Firestore 1MB document limit.`,
-      };
-    }
-
-    const path = `books/${book.id}`;
-    try {
-      await setDoc(
-        doc(db, "books", book.id),
-        {
-          ...compression.compressedBook,
-          userId,
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
-    } catch (firebaseErr) {
-      handleFirestoreError(firebaseErr, OperationType.WRITE, path);
-    }
-
-    // If Google Drive auto-sync is enabled, mirror the full uncompressed archive in background
-    if (isGoogleDriveAutoSyncEnabled()) {
-      saveBookArchiveToGoogleDrive(book).catch((driveErr) => {
-        console.warn("[CloudSync] Background Google Drive auto-sync skipped:", driveErr);
-      });
-    }
-
+    const offloadResult = await syncBookWithAutoDriveOffload(book, userId);
     return {
-      success: true,
-      compressionResult: compression,
-      sizeValidation,
+      success: offloadResult.success,
+      actionTaken: offloadResult.actionTaken,
+      offloadResult,
+      error: offloadResult.error,
     };
   } catch (err: any) {
     console.warn("Firestore book sync error:", err);
@@ -102,15 +89,14 @@ export async function saveBookToFirestore(
 
 /**
  * Fetches and safely decompresses a Book document from Firestore.
+ * Automatically resolves and hydrates from Google Drive if the document is an offloaded metadata stub.
  */
 export async function loadBookFromFirestore(bookId: string): Promise<Book | null> {
-  const path = `books/${bookId}`;
   try {
-    const snap = await getDoc(doc(db, "books", bookId));
-    if (!snap.exists()) return null;
-    return decompressBookFromFirestore(snap.data());
+    const { book } = await loadBookWithDriveResolution(bookId);
+    return book;
   } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
+    console.warn(`[CloudSync] Error loading book "${bookId}":`, err);
     return null;
   }
 }

@@ -494,40 +494,73 @@ export function generateDefaultAuthorWebsite(book: Book): AuthorWebsiteConfig {
         amazonUrl: "https://amazon.com",
       },
     ],
-    newsletterHeadline: "Join The VIP Reader Guild",
-    newsletterSubtitle: "Receive the exclusive companion prequel novella, deleted scenes, map illustrations, and VIP chapter drops directly to your inbox.",
-    newsletterLeadMagnetTitle: "Free Prequel Novella: The Ashen Prologue",
-    newsletterLeadMagnetDescription: "Download the complete 85-page prequel novella free when you join our VIP reader circle.",
-    newsletterButtonText: "Get My Free Book & Join",
+    newsletterHeadline: genreLower.includes("non") ? "Join The Provenance & Research Guild" : "Join The VIP Reader Guild",
+    newsletterSubtitle: genreLower.includes("non")
+      ? "Receive exclusive research whitepapers, early framework excerpts, and architectural updates on creator provenance directly to your inbox."
+      : "Receive the exclusive companion prequel novella, deleted scenes, map illustrations, and VIP chapter drops directly to your inbox.",
+    newsletterLeadMagnetTitle: genreLower.includes("non")
+      ? `Free Master Guide: The ${book.title ? book.title.replace(/^The\s+/i, "") : "Provenance"} Protocol`
+      : `Free Prequel Novella: ${book.title ? book.title.split(":")[0] : "The Lost Chronicles"}`,
+    newsletterLeadMagnetDescription: genreLower.includes("non")
+      ? "Download the complete executive whitepaper and ethical implementation blueprint free when you join our research circle."
+      : "Download the complete 85-page prequel novella free when you join our VIP reader circle.",
+    newsletterButtonText: genreLower.includes("non") ? "Download Master Blueprint & Join" : "Get My Free Book & Join",
     mediaKitUrl: "https://yourauthorname.com/media-kit.zip",
     contactEmail: "contact@yourauthorname.com",
     platforms: { ...DEFAULT_MAJOR_PLATFORMS },
-    reviews: [
-      {
-        id: "r1",
-        reviewerName: "The Literary Chronicle",
-        reviewerTitle: "Starred Review",
-        rating: 5,
-        quote: "A breathtaking triumph of worldbuilding and character nuance. Unputdownable from the first sentence to the thunderous climax.",
-        source: "Literary Chronicle",
-      },
-      {
-        id: "r2",
-        reviewerName: "Brandon Sanderson Fan Community",
-        reviewerTitle: "Top BookTok Recommendation",
-        rating: 5,
-        quote: "The magic system is razor-sharp and the tension never lets up. If you love sweeping epics with heart, this is your next obsession.",
-        source: "BookTok Viral Review",
-      },
-      {
-        id: "r3",
-        reviewerName: "Goodreads Choice Nominee",
-        reviewerTitle: "Top Reader Award",
-        rating: 5,
-        quote: "Evocative prose, unforgettable characters, and a plot twist that left me staring at the ceiling at 3 AM.",
-        source: "Goodreads Star Reviewer",
-      },
-    ],
+    reviews: genreLower.includes("non")
+      ? [
+          {
+            id: "r1",
+            reviewerName: "The Ethical AI Review",
+            reviewerTitle: "Essential Reading",
+            rating: 5,
+            quote: "A transformative blueprint for the creative economy. Rigorous, visionary, and profoundly actionable.",
+            source: "Ethical Technology Journal",
+          },
+          {
+            id: "r2",
+            reviewerName: "Cleanroom Provenance Guild",
+            reviewerTitle: "Top Author Recommendation",
+            rating: 5,
+            quote: "The definitive analysis of creator rights and human attribution in an era of automated synthesis.",
+            source: "Creator Rights Collective",
+          },
+          {
+            id: "r3",
+            reviewerName: "Academic & Tech Forum",
+            reviewerTitle: "Starred Review",
+            rating: 5,
+            quote: "Lucid prose, uncompromising intellectual integrity, and a viable framework for sustainable creative labor.",
+            source: "Digital Humanities Quarterly",
+          },
+        ]
+      : [
+          {
+            id: "r1",
+            reviewerName: "The Literary Chronicle",
+            reviewerTitle: "Starred Review",
+            rating: 5,
+            quote: "A breathtaking triumph of storytelling and character nuance. Unputdownable from the first sentence to the thunderous climax.",
+            source: "Literary Chronicle",
+          },
+          {
+            id: "r2",
+            reviewerName: "Speculative Fiction Guild",
+            reviewerTitle: "Top Reader Recommendation",
+            rating: 5,
+            quote: "The worldbuilding is razor-sharp and the tension never lets up. If you love sweeping narratives with heart, this is your next obsession.",
+            source: "Reader Choice Review",
+          },
+          {
+            id: "r3",
+            reviewerName: "Goodreads Top Reviewer",
+            reviewerTitle: "Starred Review",
+            rating: 5,
+            quote: "Evocative prose, unforgettable depth, and thematic resonance that stayed with me long after the final page.",
+            source: "Goodreads Star Reviewer",
+          },
+        ],
     events: [
       {
         id: "e1",

@@ -32,10 +32,14 @@
         "loreEntities": { "type": "array" },
         "formattingSettings": { "type": "object" },
         "coverConfig": { "type": "object" },
+        "isOffloadedToDrive": { "type": "boolean" },
+        "offloadMetadata": { "type": "object" },
+        "chapterOutlines": { "type": "array" },
+        "loreSummaries": { "type": "array" },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },
-      "required": ["id", "title", "author", "chapters"]
+      "required": ["id", "title", "author"]
     }
   },
   "firestore": {

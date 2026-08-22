@@ -7,6 +7,7 @@ interface AutoSaveIndicatorProps {
   status: SaveStatus;
   lastSavedTime: string | null;
   isCloudSynced?: boolean;
+  isDriveOffloaded?: boolean;
   onManualSave?: () => void;
   compact?: boolean;
 }
@@ -15,13 +16,18 @@ export const AutoSaveIndicator: React.FC<AutoSaveIndicatorProps> = ({
   status,
   lastSavedTime,
   isCloudSynced = false,
+  isDriveOffloaded = false,
   onManualSave,
   compact = false,
 }) => {
   return (
     <div
       onClick={onManualSave}
-      title="Continuous auto-save active. Every change, keystroke, chapter, and setting is saved instantly."
+      title={
+        isDriveOffloaded
+          ? "Large manuscript (>1MB) automatically offloaded to Google Drive with Firestore metadata stub syncing."
+          : "Continuous auto-save active. Every change, keystroke, chapter, and setting is saved instantly."
+      }
       className={`inline-flex items-center space-x-2 px-2.5 py-1 rounded-full border transition-all cursor-pointer select-none ${
         status === "saving"
           ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
@@ -35,6 +41,8 @@ export const AutoSaveIndicator: React.FC<AutoSaveIndicatorProps> = ({
         <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400" />
       ) : status === "error" ? (
         <Database className="w-3.5 h-3.5 text-rose-400" />
+      ) : isDriveOffloaded ? (
+        <HardDrive className="w-3.5 h-3.5 text-sky-400" />
       ) : (
         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
       )}
@@ -48,6 +56,8 @@ export const AutoSaveIndicator: React.FC<AutoSaveIndicatorProps> = ({
             ? "Save Error"
             : compact
             ? "Auto-saved"
+            : isDriveOffloaded
+            ? "Saved to Drive"
             : "All Changes Saved"}
         </span>
 
@@ -57,9 +67,17 @@ export const AutoSaveIndicator: React.FC<AutoSaveIndicatorProps> = ({
           </span>
         )}
 
-        {isCloudSynced && (
+        {isDriveOffloaded ? (
+          <span
+            className="flex items-center space-x-0.5 text-[9px] font-mono px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 hidden sm:inline-flex"
+            title="Offloaded to Google Drive (>1MB)"
+          >
+            <HardDrive className="w-2.5 h-2.5 mr-0.5" />
+            Drive Archive
+          </span>
+        ) : isCloudSynced ? (
           <Cloud className="w-3 h-3 text-cyan-400 ml-1 hidden sm:inline" title="Synced with Firestore Cloud" />
-        )}
+        ) : null}
       </div>
     </div>
   );

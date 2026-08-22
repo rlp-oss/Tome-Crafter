@@ -1274,11 +1274,15 @@ export const StudioSettingsTab: React.FC<StudioSettingsTabProps> = ({
                     <span>Firestore Document Compression & 1MB Limit Monitor</span>
                   </span>
                   <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                    validation.status === "optimal"
+                    book.isOffloadedToDrive
+                      ? "bg-sky-950/60 text-sky-300 border-sky-500/30"
+                      : validation.status === "optimal"
                       ? "bg-emerald-950/60 text-emerald-300 border-emerald-500/30"
                       : "bg-amber-950/60 text-amber-300 border-amber-500/30"
                   }`}>
-                    {validation.percentOfLimit}% of 1MB limit used
+                    {book.isOffloadedToDrive
+                      ? "Offloaded to Google Drive"
+                      : `${validation.percentOfLimit}% of 1MB limit used`}
                   </span>
                 </div>
 
@@ -1289,13 +1293,19 @@ export const StudioSettingsTab: React.FC<StudioSettingsTabProps> = ({
                       <span className="font-mono text-stone-200 font-bold text-xs">{formatBytes(comp.originalBytes)}</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-stone-900 border border-stone-800/80">
-                      <span className="text-[10px] text-stone-500 block">Minified Cloud Payload</span>
-                      <span className="font-mono text-emerald-400 font-bold text-xs">{formatBytes(comp.compressedBytes)}</span>
+                      <span className="text-[10px] text-stone-500 block">
+                        {book.isOffloadedToDrive ? "Firestore Metadata Stub" : "Minified Cloud Payload"}
+                      </span>
+                      <span className="font-mono text-emerald-400 font-bold text-xs">
+                        {book.isOffloadedToDrive && book.offloadMetadata
+                          ? book.offloadMetadata.compressedSizeFormatted
+                          : formatBytes(comp.compressedBytes)}
+                      </span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-stone-900 border border-stone-800/80">
-                      <span className="text-[10px] text-stone-500 block">Efficiency & Savings</span>
-                      <span className="font-mono text-amber-300 font-bold text-xs">
-                        {comp.compressionRatio}% ({formatBytes(comp.savingsBytes)} saved)
+                      <span className="text-[10px] text-stone-500 block">Storage Strategy</span>
+                      <span className={`font-mono font-bold text-xs ${book.isOffloadedToDrive ? "text-sky-300" : "text-amber-300"}`}>
+                        {book.isOffloadedToDrive ? "Google Drive Archive" : "Firestore Document"}
                       </span>
                     </div>
                   </div>
@@ -1303,15 +1313,23 @@ export const StudioSettingsTab: React.FC<StudioSettingsTabProps> = ({
                   <div className="w-full bg-stone-900 rounded-full h-1.5 overflow-hidden mt-2">
                     <div
                       className={`h-1.5 rounded-full transition-all duration-500 ${
-                        validation.status === "optimal" ? "bg-emerald-500" : "bg-amber-500"
+                        book.isOffloadedToDrive
+                          ? "bg-sky-400"
+                          : validation.status === "optimal"
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
                       }`}
                       style={{ width: `${Math.min(100, Math.max(2, validation.percentOfLimit))}%` }}
                     />
                   </div>
 
-                  <div className="pt-2 text-[10px] text-stone-500 flex items-center justify-between">
-                    <span>Active Protections: Whitespace normalization • Deep key pruning • Media deduplication</span>
-                    <span className="font-mono text-emerald-400">✓ Safe for 1MB Firestore Sync</span>
+                  <div className="pt-2 text-[10px] text-stone-500 flex flex-wrap items-center justify-between gap-1">
+                    <span>
+                      Active Protections: Whitespace normalization • Deep key pruning • Automatic Google Drive overflow offload
+                    </span>
+                    <span className="font-mono text-emerald-400">
+                      {book.isOffloadedToDrive ? "✓ Full Archive Safe in Drive" : "✓ Safe for 1MB Firestore Sync"}
+                    </span>
                   </div>
                 </div>
               </div>

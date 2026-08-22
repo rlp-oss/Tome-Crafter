@@ -41,21 +41,28 @@ import {
   validateFirestoreDocumentSize,
   formatBytes,
 } from "../services/dataCompression";
-import { getStoredGoogleAccessToken, signInWithGoogle } from "../services/firebase";
+import {
+  detectFirestoreOverflow,
+  executeGoogleDriveOffload,
+} from "../services/driveOffloadService";
+import { getStoredGoogleAccessToken, signInWithGoogle, auth } from "../services/firebase";
 
 interface GoogleDriveSyncModalProps {
   book: Book;
   onClose: () => void;
   onRestoreBook?: (restoredBook: Book) => void;
+  onUpdateBook?: (updatedBook: Book) => void;
 }
 
 export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
   book,
   onClose,
   onRestoreBook,
+  onUpdateBook,
 }) => {
   const [activeTab, setActiveTab] = useState<"backup" | "restore" | "settings">("backup");
   const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [isOffloading, setIsOffloading] = useState<boolean>(false);
   const [isLoadingFiles, setIsLoadingFiles] = useState<boolean>(false);
   const [driveFiles, setDriveFiles] = useState<GoogleDriveFile[]>([]);
   const [hasToken, setHasToken] = useState<boolean>(!!getStoredGoogleAccessToken());
@@ -202,6 +209,37 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
       setUploadError(err.message || "Failed to download artwork ZIP package.");
     } finally {
       setIsDownloadingZip(false);
+    }
+  };
+
+  const handleTriggerDriveOffload = async () => {
+    setIsOffloading(true);
+    setUploadError(null);
+    setUploadSuccess(null);
+    try {
+      const currentUserId = auth.currentUser?.uid || "local-user";
+      const result = await executeGoogleDriveOffload(book, currentUserId);
+      if (result.success) {
+        setUploadSuccess({
+          name: result.driveFileName || "Google Drive Archive",
+          webViewLink: result.driveWebViewLink,
+          message: `Successfully offloaded full manuscript (${result.originalSizeFormatted}) to Google Drive! A lean metadata stub (${result.stubSizeFormatted}) was stored in Firestore.`,
+        });
+        setHasToken(true);
+        if (onUpdateBook && result.metadataStub) {
+          onUpdateBook({
+            ...book,
+            isOffloadedToDrive: true,
+            offloadMetadata: result.metadataStub.offloadMetadata,
+          });
+        }
+      } else {
+        setUploadError(result.error || "Failed to offload manuscript to Google Drive.");
+      }
+    } catch (err: any) {
+      setUploadError(err.message || "Error executing Google Drive offload.");
+    } finally {
+      setIsOffloading(false);
     }
   };
 
@@ -368,21 +406,34 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
               </div>
             </div>
             <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md flex items-center space-x-1 ${
-              sizeValidation.status === "optimal"
+              book.isOffloadedToDrive
+                ? "bg-sky-950/60 text-sky-300 border border-sky-500/30"
+                : sizeValidation.status === "optimal"
                 ? "bg-emerald-950/60 text-emerald-300 border border-emerald-500/30"
                 : sizeValidation.status === "warning"
                 ? "bg-amber-950/60 text-amber-300 border border-amber-500/30"
                 : "bg-rose-950/60 text-rose-300 border border-rose-500/30"
             }`}>
-              <ShieldCheck className="w-3 h-3" />
-              <span>{sizeValidation.percentOfLimit}% of 1MB Limit</span>
+              {book.isOffloadedToDrive ? (
+                <>
+                  <HardDrive className="w-3 h-3" />
+                  <span>Archived in Drive (Stub in Cloud)</span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>{sizeValidation.percentOfLimit}% of 1MB Limit</span>
+                </>
+              )}
             </span>
           </div>
 
           <div className="w-full bg-stone-900 rounded-full h-1.5 overflow-hidden">
             <div
               className={`h-1.5 rounded-full transition-all duration-500 ${
-                sizeValidation.status === "optimal"
+                book.isOffloadedToDrive
+                  ? "bg-sky-400"
+                  : sizeValidation.status === "optimal"
                   ? "bg-emerald-500"
                   : sizeValidation.status === "warning"
                   ? "bg-amber-500"
@@ -393,9 +444,89 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
           </div>
         </div>
 
+        {/* Offloaded to Google Drive Notice if Active */}
+        {book.isOffloadedToDrive && book.offloadMetadata && (
+          <div className="p-4 rounded-2xl bg-sky-950/40 border border-sky-500/30 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2 text-sky-300 font-semibold">
+                <HardDrive className="w-4 h-4 text-sky-400" />
+                <span>Active Google Drive Offload Storage</span>
+              </div>
+              <span className="text-[10px] font-mono text-stone-400">
+                {new Date(book.offloadMetadata.offloadedAt).toLocaleDateString()}
+              </span>
+            </div>
+            <p className="text-[11px] text-stone-300">
+              This manuscript is securely archived in your Google Drive (<strong>{book.offloadMetadata.driveFileName}</strong>). A queryable metadata stub keeps your project outline, word counts, and history in Firestore.
+            </p>
+            {book.offloadMetadata.driveWebViewLink && (
+              <div className="pt-1">
+                <a
+                  href={book.offloadMetadata.driveWebViewLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center space-x-1.5 text-[11px] text-sky-400 hover:text-sky-300 font-medium underline underline-offset-2"
+                >
+                  <span>Open Drive File ({book.offloadMetadata.originalSizeFormatted})</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Tab 1: Backup to Drive */}
         {activeTab === "backup" && (
           <div className="space-y-3 text-xs">
+            {/* Automatic 1MB Overflow Service Feature Card */}
+            <div className="p-4 rounded-2xl bg-stone-950 border border-stone-800 hover:border-amber-500/40 transition-colors space-y-3">
+              <div className="flex items-start justify-between">
+                <div className="flex items-start space-x-3">
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <Database className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <h4 className="font-semibold text-stone-100 text-sm">
+                        1MB Limit Overflow & Metadata Stub Engine
+                      </h4>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                        Automatic
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-stone-400 mt-0.5">
+                      Whenever your manuscript or artwork exceeds Firestore&apos;s 1MB document limit, TomeCrafter automatically offloads the complete lossless archive to Google Drive and keeps a lean metadata stub in Firestore for seamless syncing.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-800/80">
+                <div className="flex items-center space-x-2 text-[10px] font-mono text-stone-400">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Zero Data Loss • Outlines & Lore Preserved</span>
+                </div>
+                <button
+                  onClick={handleTriggerDriveOffload}
+                  disabled={isOffloading || isUploading}
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-medium text-xs flex items-center space-x-1.5 transition-colors disabled:opacity-40"
+                  title="Archive full book in Google Drive and keep a metadata stub in Firestore"
+                >
+                  {isOffloading ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Offloading to Drive...</span>
+                    </>
+                  ) : (
+                    <>
+                      <HardDrive className="w-3.5 h-3.5" />
+                      <span>Manual Drive Offload</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
             {/* Project Full Archive */}
             <div className="p-4 rounded-2xl bg-stone-950 border border-stone-800 hover:border-sky-500/40 transition-colors space-y-3">
               <div className="flex items-start justify-between">

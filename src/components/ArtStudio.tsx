@@ -27,6 +27,7 @@ import {
   FolderArchive,
   AlertCircle,
   Share2,
+  Ruler,
 } from "lucide-react";
 import { Book, ChapterIllustration, Genre } from "../types";
 import { apiService } from "../services/api";
@@ -39,6 +40,8 @@ import {
   ArtworkBackupSummary,
 } from "../services/googleDrive";
 import { DiagramStudioTab } from "./DiagramStudioTab";
+import { FullScreenCoverPreviewModal } from "./FullScreenCoverPreviewModal";
+import { calculateSpineFormatting } from "../utils/spineCalculator";
 
 interface ArtStudioProps {
   book: Book;
@@ -132,14 +135,32 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
   const [targetChapterId, setTargetChapterId] = useState(book.chapters[0]?.id || "");
   const [isGeneratingSceneArt, setIsGeneratingSceneArt] = useState(false);
 
-  // Calculate Page count & Spine Width
+  // Full Screen Cover & Spine Preview Modal State
+  const [showFullScreenCoverModal, setShowFullScreenCoverModal] = useState(false);
+  const [fullScreenInitialMode, setFullScreenInitialMode] = useState<"wrap" | "3d" | "front" | "spine" | "back">("wrap");
+
+  // Calculate Page count & Spine Width with Auto-Formatting Engine
   const totalWords = book.chapters.reduce(
     (sum, c) => sum + (c.content ? c.content.trim().split(/\s+/).filter(Boolean).length : 0),
     0
   );
   const estimatedPages = Math.max(80, Math.ceil((totalWords || 50000) / 250));
-  const spineWidthInches = (estimatedPages * 0.002252).toFixed(3); // standard 50lb paper PPI
-  const spineWidthMm = (parseFloat(spineWidthInches) * 25.4).toFixed(1);
+  
+  // Calculate spine geometry & typography using dedicated auto-formatter
+  const liveSpineMetrics = calculateSpineFormatting({
+    title: book.title,
+    subtitle: book.subtitle,
+    author: book.author,
+    wordCount: totalWords,
+    manualPageCount: estimatedPages,
+    paperType: "white-50lb",
+    trimHeightInches: 9,
+    trimWidthInches: 6,
+    autoFit: true,
+  });
+
+  const spineWidthInches = liveSpineMetrics.spineWidthInches.toFixed(3);
+  const spineWidthMm = liveSpineMetrics.spineWidthMm.toFixed(1);
 
   // Collect all illustrations across all chapters
   const allIllustrations: { chapterTitle: string; chapterNumber: number; illustration: ChapterIllustration }[] = [];
@@ -851,15 +872,61 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
 
           {/* Right: Full Wrap-Around Book Cover Simulation (Back, Spine, Front) */}
           <div className="lg:col-span-7 bg-stone-900/80 border border-stone-800 rounded-2xl p-6 sm:p-8 space-y-4">
-            <div className="flex items-center justify-between text-xs text-stone-400 border-b border-stone-800 pb-2">
-              <span className="font-mono uppercase font-bold text-stone-300">
-                Full Commercial Print Wrap-Around Mockup (6x9 Trade)
-              </span>
-              <span>Spine: {spineWidthInches} in</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400 border-b border-stone-800 pb-3">
+              <div className="flex items-center space-x-2">
+                <span className="font-mono uppercase font-bold text-stone-200 flex items-center space-x-1.5">
+                  <span>Full Commercial Print Wrap Mockup (6x9 Trade)</span>
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/30">
+                  Spine: {liveSpineMetrics.spineWidthFormatted}
+                </span>
+              </div>
+
+              {/* Full Screen Interactive Preview Trigger Buttons */}
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => {
+                    setFullScreenInitialMode("3d");
+                    setShowFullScreenCoverModal(true);
+                  }}
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-200 text-xs font-semibold transition-all shadow-sm"
+                  title="Open interactive 3D rotatable book preview"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <span>3D Mockup</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setFullScreenInitialMode("wrap");
+                    setShowFullScreenCoverModal(true);
+                  }}
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-stone-100 text-xs font-bold transition-all shadow-md shadow-purple-950/40"
+                  title="Open full screen interactive cover, spine & back jacket inspection"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>Full Screen Preview</span>
+                </button>
+              </div>
             </div>
 
             {/* Wrap-around book container */}
-            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-stone-800 flex flex-col md:flex-row min-h-[500px] bg-stone-950">
+            <div
+              onClick={() => {
+                setFullScreenInitialMode("wrap");
+                setShowFullScreenCoverModal(true);
+              }}
+              className="relative rounded-2xl overflow-hidden shadow-2xl border border-stone-800 flex flex-col md:flex-row min-h-[500px] bg-stone-950 cursor-pointer group"
+              title="Click to expand Full Screen Cover, Spine & Back Preview"
+            >
+              {/* Hover Overlay Hint */}
+              <div className="absolute inset-0 bg-purple-950/20 opacity-0 group-hover:opacity-100 transition-opacity z-20 pointer-events-none flex items-center justify-center">
+                <div className="px-4 py-2 rounded-2xl bg-stone-950/90 border border-purple-500/60 text-purple-200 text-xs font-bold flex items-center space-x-2 shadow-2xl backdrop-blur-md">
+                  <Maximize2 className="w-4 h-4 text-amber-300" />
+                  <span>Click to Expand Full Screen 3D & Flat Cover Preview</span>
+                </div>
+              </div>
+
               {/* Back Cover */}
               <div className="flex-1 p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r border-stone-800 bg-stone-950/90 text-stone-300 text-xs">
                 <div>
@@ -903,7 +970,7 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
                     </div>
                   </div>
                   {/* Fake Barcode box */}
-                  <div className="w-20 h-10 bg-white p-1 flex items-center justify-center rounded">
+                  <div className="bg-white p-1 flex items-center justify-center rounded">
                     <div className="font-mono text-[7px] text-black tracking-tighter text-center">
                       ||| | |||| | ||| <br /> 9781954821049
                     </div>
@@ -911,18 +978,32 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
                 </div>
               </div>
 
-              {/* Spine */}
+              {/* Spine - Auto-Formatted Title Typography */}
               <div
-                className="w-full md:w-12 py-4 px-1 flex md:flex-col items-center justify-between border-b md:border-b-0 md:border-r border-stone-800 text-stone-200 text-xs font-serif font-bold"
-                style={{ backgroundColor: "#1c1917" }}
+                className="w-full md:w-12 py-4 px-1 flex md:flex-col items-center justify-between border-b md:border-b-0 md:border-r border-stone-800 text-stone-200 text-xs font-serif font-bold relative"
+                style={{ backgroundColor: "#141210" }}
               >
-                <span className="text-[9px] font-mono uppercase tracking-tighter text-amber-400 rotate-0 md:-rotate-90 origin-center whitespace-nowrap">
-                  {book.author}
+                {/* Author Name */}
+                <span
+                  className="text-[9px] font-mono uppercase tracking-tighter rotate-0 md:-rotate-90 origin-center whitespace-nowrap"
+                  style={{ color: liveSpineMetrics.spineWidthInches < 0.2 ? "#9ca3af" : coverAccentColor }}
+                >
+                  {liveSpineMetrics.formattedAuthor}
                 </span>
-                <span className="text-xs text-stone-100 font-serif tracking-widest rotate-0 md:-rotate-90 origin-center whitespace-nowrap">
-                  {book.title}
+
+                {/* Auto-Formatted Title with calculated point size and tracking */}
+                <span
+                  className={`font-serif tracking-widest text-stone-100 uppercase rotate-0 md:-rotate-90 origin-center whitespace-nowrap drop-shadow-sm ${coverTitleFont}`}
+                  style={{
+                    fontSize: `${Math.max(9, Math.min(14, liveSpineMetrics.autoFontSizePx))}px`,
+                    letterSpacing: `${liveSpineMetrics.letterSpacingEm}em`,
+                  }}
+                >
+                  {liveSpineMetrics.formattedTitle}
                 </span>
-                <span className="text-[8px] font-mono text-stone-500 rotate-0 md:-rotate-90 origin-center">
+
+                {/* Publisher Imprint Glyph */}
+                <span className="text-[9px] font-mono text-amber-400 rotate-0 md:-rotate-90 origin-center">
                   𝔗
                 </span>
               </div>
@@ -991,6 +1072,17 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
             {/* Direct Cover Export & Google Drive Actions */}
             <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => {
+                    setFullScreenInitialMode("wrap");
+                    setShowFullScreenCoverModal(true);
+                  }}
+                  className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 text-purple-200 text-xs font-semibold transition-colors"
+                >
+                  <Eye className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Inspect Spine & Bleeds Full Screen</span>
+                </button>
+
                 <button
                   onClick={() =>
                     handleDownloadSingle(
@@ -1206,6 +1298,16 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
         <DiagramStudioTab
           book={book}
           onUpdateBook={onUpdateBook}
+        />
+      )}
+      {/* Full Screen Cover, Spine & Back Mockup Modal */}
+      {showFullScreenCoverModal && (
+        <FullScreenCoverPreviewModal
+          book={book}
+          isOpen={showFullScreenCoverModal}
+          onClose={() => setShowFullScreenCoverModal(false)}
+          onUpdateBook={onUpdateBook}
+          initialViewMode={fullScreenInitialMode}
         />
       )}
     </div>

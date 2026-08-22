@@ -359,6 +359,73 @@ export interface OriginalityReport {
   lastAuditedAt?: string;
 }
 
+export interface OffloadMetadata {
+  driveFileId: string;
+  driveWebViewLink?: string;
+  driveFileName: string;
+  offloadedAt: string;
+  originalSizeBytes: number;
+  originalSizeFormatted: string;
+  compressedSizeBytes: number;
+  compressedSizeFormatted: string;
+  chapterCount: number;
+  loreCount: number;
+  reason: string;
+}
+
+export type LoreCategory = "Character" | "Location" | "Magic/Tech" | "Faction" | "Artifact" | "Timeline" | "Custom" | string;
+
+export interface ChapterOutlineStub {
+  id: string;
+  number: number;
+  act: string;
+  title: string;
+  summary: string;
+  goal?: string;
+  conflict?: string;
+  cliffhanger?: string;
+  pov?: string;
+  setting?: string;
+  targetWords: number;
+  wordCount: number;
+  status: "draft" | "review" | "polished" | "final" | "in-progress" | "complete";
+  hasIllustrations?: boolean;
+  illustrationCount?: number;
+  hasFootnotes?: boolean;
+  footnoteCount?: number;
+}
+
+export interface LoreSummaryStub {
+  id: string;
+  name: string;
+  category: LoreCategory;
+  tagline: string;
+}
+
+export interface FirestoreBookMetadataStub {
+  id: string;
+  userId?: string;
+  title: string;
+  subtitle?: string;
+  author: string;
+  genre: Genre;
+  targetWordCount: number;
+  currentWordCount: number;
+  premise: string;
+  tone: string;
+  targetAudience?: string;
+  coverImageUrl?: string;
+  coverTitleFont?: string;
+  coverAccentColor?: string;
+  isOffloadedToDrive: true;
+  offloadMetadata: OffloadMetadata;
+  chapterOutlines: ChapterOutlineStub[];
+  loreSummaries: LoreSummaryStub[];
+  createdAt: string;
+  updatedAt: string;
+  _stubVersion: string;
+}
+
 export interface Book {
   id: string;
   title: string;
@@ -380,6 +447,8 @@ export interface Book {
   publishingKit: PublishingKit;
   formattingSettings: FormattingSettings;
   originalityReport?: OriginalityReport;
+  isOffloadedToDrive?: boolean;
+  offloadMetadata?: OffloadMetadata;
   createdAt: string;
   updatedAt: string;
 }
