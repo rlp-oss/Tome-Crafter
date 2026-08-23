@@ -3,6 +3,7 @@ import { Navbar, ActiveTab } from "./components/Navbar";
 import { ChapterBuilder } from "./components/ChapterBuilder";
 import { ManuscriptEditor } from "./components/ManuscriptEditor";
 import { ManualDictationTab } from "./components/ManualDictationTab";
+import { AudiobookStudioTab } from "./components/AudiobookStudioTab";
 import { TypographyCustomizerTab } from "./components/TypographyCustomizerTab";
 import { RealmCouncil } from "./components/RealmCouncil";
 import { LoreCodex } from "./components/LoreCodex";
@@ -420,6 +421,13 @@ export default function App() {
             onUpdateBook={handleUpdateBook}
             onNavigateToEditor={handleNavigateToEditor}
             isCloudSynced={!!currentUser}
+          />
+        )}
+
+        {activeTab === "audiobook" && (
+          <AudiobookStudioTab
+            book={activeBook}
+            onUpdateBook={handleUpdateBook}
           />
         )}
 

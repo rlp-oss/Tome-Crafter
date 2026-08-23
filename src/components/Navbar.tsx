@@ -23,6 +23,7 @@ import {
   CreditCard,
   Zap,
   Settings,
+  Headphones,
 } from "lucide-react";
 import { Book } from "../types";
 import { HumanEthicalBadge } from "./HumanEthicalBadge";
@@ -33,6 +34,7 @@ export type ActiveTab =
   | "outline"
   | "editor"
   | "dictation"
+  | "audiobook"
   | "typography"
   | "social"
   | "website"
@@ -89,6 +91,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
     { id: "outline", label: "Chapter Builder", icon: <LayoutGrid className="w-4 h-4" /> },
     { id: "editor", label: "Manuscript Studio", icon: <Feather className="w-4 h-4" /> },
+    { id: "audiobook", label: "Audiobook Studio", icon: <Headphones className="w-4 h-4" />, badge: "Voice AI / Drive" },
     { id: "store", label: "Store & Merch", icon: <ShoppingBag className="w-4 h-4" />, badge: "Stripe Connect" },
     { id: "subscription", label: "Plan & Quota", icon: <Zap className="w-4 h-4" />, badge: "50% Fund" },
     { id: "social", label: "Social Media Studio", icon: <Video className="w-4 h-4" />, badge: "Reels / TikTok" },

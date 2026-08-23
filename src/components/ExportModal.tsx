@@ -20,6 +20,7 @@ import {
   Info,
   Loader2,
   HeartHandshake,
+  Headphones,
 } from "lucide-react";
 import { Book, PublisherPlatform, OriginalityReport } from "../types";
 import { finalizeManuscriptExport } from "../services/c2paPublishingEngine";
@@ -29,6 +30,12 @@ import {
   createPublisherPackageZip,
   calculatePrintSpine,
 } from "../services/publisherExportService";
+import {
+  downloadFullAudiobookZip,
+  AUDIOBOOK_VOICE_PRESETS,
+  DEFAULT_AUDIOBOOK_SETTINGS,
+  generateChapterNarrationScript,
+} from "../services/audiobookService";
 
 interface ExportModalProps {
   book: Book;
@@ -677,6 +684,43 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download .txt</span>
+                </button>
+              </div>
+
+              {/* Option 5: Audiobook Master Package (.ZIP) */}
+              <div className="p-5 rounded-2xl bg-stone-950 border border-amber-500/30 hover:border-amber-500 transition-all flex flex-col justify-between space-y-4 md:col-span-2">
+                <div className="space-y-1.5">
+                  <div className="flex items-center space-x-2 text-amber-400 font-bold">
+                    <Headphones className="w-4 h-4" />
+                    <span>Audiobook Master Package (.zip) — Audio & M3U Playlist</span>
+                  </div>
+                  <p className="text-stone-400 text-[11px] leading-relaxed">
+                    Synthesizes all {book.chapters.length} chapters into mastered audio files, complete with spoken broadcast intro, M3U playlist file, ACX metadata, and spoken narrative transcript.
+                  </p>
+                </div>
+
+                <button
+                  onClick={async () => {
+                    const preset = AUDIOBOOK_VOICE_PRESETS[0];
+                    const tracks = book.chapters.map((ch) => ({
+                      id: `track-${ch.id}`,
+                      chapterId: ch.id,
+                      chapterNumber: ch.number,
+                      chapterTitle: ch.title,
+                      wordCount: ch.content ? ch.content.trim().split(/\s+/).filter(Boolean).length : 0,
+                      estimatedDurationMinutes: Math.max(1, Math.ceil((ch.content?.length || 500) / 750)),
+                      status: "idle" as const,
+                      voicePresetId: preset.id,
+                      voicePresetName: preset.name,
+                      narrationScript: generateChapterNarrationScript(book, ch, DEFAULT_AUDIOBOOK_SETTINGS, preset),
+                      cues: [],
+                    }));
+                    await downloadFullAudiobookZip(book, tracks, DEFAULT_AUDIOBOOK_SETTINGS, preset);
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold flex items-center justify-center space-x-2 shadow-lg shadow-amber-950/40"
+                >
+                  <Headphones className="w-4 h-4" />
+                  <span>Download Audiobook Master (.ZIP)</span>
                 </button>
               </div>
             </div>
