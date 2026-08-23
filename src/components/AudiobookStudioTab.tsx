@@ -28,6 +28,11 @@ import {
   FileText,
   Volume1,
   Share2,
+  Cpu,
+  Key,
+  Flame,
+  Mic,
+  Zap,
 } from "lucide-react";
 import { Book, Chapter } from "../types";
 import {
@@ -42,6 +47,7 @@ import {
   downloadAudioTrackFile,
   downloadFullAudiobookZip,
   uploadAudiobookToGoogleDrive,
+  auditionVoicePresetWithAI,
 } from "../services/audiobookService";
 import { isGoogleDriveAutoSyncEnabled } from "../services/googleDrive";
 
@@ -105,6 +111,8 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
   const [volume, setVolume] = useState<number>(1.0);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isAuditioning, setIsAuditioning] = useState<string | null>(null);
+  const [showApiKeyModal, setShowApiKeyModal] = useState<boolean>(false);
+  const [tempApiKey, setTempApiKey] = useState<string>(settings.elevenLabsApiKey || "");
 
   // Batch Generation & Upload State
   const [isBatchGenerating, setIsBatchGenerating] = useState<boolean>(false);
@@ -123,9 +131,11 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
   const [editingTrack, setEditingTrack] = useState<AudiobookChapterTrack | null>(null);
   const [editedScriptText, setEditedScriptText] = useState<string>("");
 
-  // Canvas Waveform Ref
+  // Refs
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const auditionAudioRef = useRef<HTMLAudioElement | null>(null);
   const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   // Load Browser Voices on Mount
@@ -146,6 +156,12 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
       if (typeof window !== "undefined" && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
+      if (audioPlayerRef.current) {
+        audioPlayerRef.current.pause();
+      }
+      if (auditionAudioRef.current) {
+        auditionAudioRef.current.pause();
+      }
     };
   }, []);
 
@@ -158,21 +174,26 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
   // Update Narration Scripts when settings or voice changes
   useEffect(() => {
-    setTracks((prev) =>
-      prev.map((t) => {
+    setTracks((prevTracks) =>
+      prevTracks.map((t) => {
         const ch = book.chapters.find((c) => c.id === t.chapterId);
         if (!ch) return t;
         return {
           ...t,
           voicePresetId: selectedVoicePreset.id,
           voicePresetName: selectedVoicePreset.name,
-          narrationScript: generateChapterNarrationScript(book, ch, settings, selectedVoicePreset),
+          narrationScript: generateChapterNarrationScript(
+            book,
+            ch,
+            settings,
+            selectedVoicePreset
+          ),
         };
       })
     );
-  }, [settings, selectedVoicePreset, book]);
+  }, [settings.selectedVoiceId, settings.includeIntroAnnouncement, settings.includeOutroAnnouncement, book]);
 
-  // Visualizer Animation Loop
+  // Real-time Waveform Visualizer Animation
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -183,19 +204,20 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
     const render = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const width = canvas.width;
-      const height = canvas.height;
-      const centerY = height / 2;
 
-      const numBars = 48;
-      const barWidth = width / numBars;
+      const barCount = 48;
+      const barWidth = canvas.width / barCount;
+      const centerY = canvas.height / 2;
 
-      for (let i = 0; i < numBars; i++) {
+      for (let i = 0; i < barCount; i++) {
         let barHeight = 4;
-        if (isPlaying) {
-          // Dynamic Waveform
-          const freq = Math.sin(phase + i * 0.25) * Math.cos(phase * 0.8 + i * 0.15);
-          barHeight = Math.max(6, Math.abs(freq) * (height * 0.45));
+        if (isPlaying || isAuditioning) {
+          const norm = i / barCount;
+          const wave1 = Math.sin(norm * Math.PI * 4 + phase);
+          const wave2 = Math.cos(norm * Math.PI * 2 - phase * 1.5);
+          barHeight = Math.max(4, Math.abs(wave1 * 0.6 + wave2 * 0.4) * (canvas.height * 0.42));
+        } else {
+          barHeight = 4 + Math.sin(i * 0.5) * 2;
         }
 
         const x = i * barWidth;
@@ -208,7 +230,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
         ctx.fillRect(x + 1, centerY - barHeight, barWidth - 2, barHeight * 2);
       }
 
-      if (isPlaying) {
+      if (isPlaying || isAuditioning) {
         phase += 0.08;
       }
 
@@ -222,7 +244,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [isPlaying]);
+  }, [isPlaying, isAuditioning]);
 
   // Toast Helper
   const showToast = (msg: string) => {
@@ -230,38 +252,126 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  // Play / Pause Speech Narration
-  const handleTogglePlay = () => {
-    if (!window.speechSynthesis) {
-      showToast("Speech synthesis is not supported on this browser.");
-      return;
-    }
+  // Play / Pause Speech Narration (Supports both synthesized audio and live speech)
+  const handleTogglePlay = async () => {
+    const currentTrack = tracks[activeTrackIndex];
+    if (!currentTrack) return;
 
-    if (isPlaying) {
-      window.speechSynthesis.pause();
+    // 1. If we have a native audio element playing
+    if (audioPlayerRef.current && !audioPlayerRef.current.paused) {
+      audioPlayerRef.current.pause();
       setIsPlaying(false);
       return;
     }
 
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
+    if (audioPlayerRef.current && audioPlayerRef.current.paused && audioPlayerRef.current.src) {
+      audioPlayerRef.current.play();
       setIsPlaying(true);
       return;
     }
 
-    // Start speaking active chapter track
+    // 2. If track already has audio URL, play it
+    if (currentTrack.audioUrl) {
+      playTrackAudio(currentTrack.audioUrl, activeTrackIndex);
+      return;
+    }
+
+    // 3. Otherwise start playback via synthesis or speech
     startPlayingTrack(activeTrackIndex);
   };
 
-  const startPlayingTrack = (index: number) => {
-    if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
+  const playTrackAudio = (url: string, index: number) => {
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.pause();
+    }
+    const audio = new Audio(url);
+    audioPlayerRef.current = audio;
+    audio.playbackRate = settings.playbackSpeed;
+    audio.volume = isMuted ? 0 : volume;
 
+    audio.onloadedmetadata = () => {
+      setDuration(audio.duration || 60);
+    };
+
+    audio.ontimeupdate = () => {
+      setCurrentTime(audio.currentTime);
+    };
+
+    audio.onended = () => {
+      setIsPlaying(false);
+      if (index + 1 < tracks.length) {
+        setTimeout(() => {
+          startPlayingTrack(index + 1);
+        }, 1200);
+      }
+    };
+
+    audio.onerror = () => {
+      setIsPlaying(false);
+      showToast("Audio playback error. Re-synthesizing track...");
+    };
+
+    audio.play();
+    setIsPlaying(true);
+    setActiveTrackIndex(index);
+  };
+
+  const startPlayingTrack = async (index: number) => {
     const track = tracks[index];
     if (!track) return;
 
     setActiveTrackIndex(index);
     setCurrentTime(0);
+
+    // If audio is already synthesized, play the audio file directly
+    if (track.audioUrl) {
+      playTrackAudio(track.audioUrl, index);
+      return;
+    }
+
+    // If not synthesized yet, auto-synthesize with Gemini / ElevenLabs for high quality
+    if (settings.voiceEngine !== "browser") {
+      showToast(`Synthesizing Chapter ${track.chapterNumber} with ${selectedVoicePreset.name}...`);
+      try {
+        setTracks((prev) =>
+          prev.map((t, idx) => (idx === index ? { ...t, status: "synthesizing" } : t))
+        );
+
+        const synth = await generateSyntheticAudioTrack(
+          track.narrationScript,
+          selectedVoicePreset,
+          settings
+        );
+
+        setTracks((prev) =>
+          prev.map((t, idx) =>
+            idx === index
+              ? {
+                  ...t,
+                  status: "ready",
+                  audioBlob: synth.blob,
+                  audioUrl: synth.url,
+                  actualDurationSeconds: synth.durationSeconds,
+                  generatedAt: new Date().toISOString(),
+                  fileSizeBytes: synth.blob.size,
+                }
+              : t
+          )
+        );
+
+        playTrackAudio(synth.url, index);
+        return;
+      } catch (err: any) {
+        console.warn("Auto-synth error, falling back to speech synthesis:", err);
+      }
+    }
+
+    // Fallback: Browser Web Speech
+    if (!window.speechSynthesis) {
+      showToast("Speech synthesis is not supported on this browser.");
+      return;
+    }
+    window.speechSynthesis.cancel();
 
     const script = track.narrationScript;
     const utterance = new SpeechSynthesisUtterance(script);
@@ -290,7 +400,6 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
     utterance.onstart = () => {
       setIsPlaying(true);
-      // Mark track ready
       setTracks((prev) =>
         prev.map((t, idx) => (idx === index ? { ...t, status: "ready" } : t))
       );
@@ -301,7 +410,6 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
       setIsPlaying(false);
       setCurrentTime(estimatedSecs);
 
-      // Auto-advance to next chapter if available
       if (index + 1 < tracks.length) {
         setTimeout(() => {
           startPlayingTrack(index + 1);
@@ -319,10 +427,16 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     window.speechSynthesis.speak(utterance);
   };
 
-  // Audition Voice Preset
-  const handleAuditionVoice = (preset: AudiobookVoicePreset) => {
-    if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
+  // Audition Voice Preset with High-Fidelity AI (Gemini Neural TTS / ElevenLabs)
+  const handleAuditionVoice = async (preset: AudiobookVoicePreset) => {
+    // Stop any ongoing auditions
+    if (auditionAudioRef.current) {
+      auditionAudioRef.current.pause();
+      auditionAudioRef.current = null;
+    }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
 
     if (isAuditioning === preset.id) {
       setIsAuditioning(null);
@@ -330,18 +444,19 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     }
 
     setIsAuditioning(preset.id);
-    const utterance = new SpeechSynthesisUtterance(preset.introGreeting);
-    const browserVoice = matchBrowserVoice(availableVoices, preset);
-    if (browserVoice) utterance.voice = browserVoice;
 
-    utterance.pitch = preset.pitch;
-    utterance.rate = preset.rate;
-    utterance.volume = volume;
-
-    utterance.onend = () => setIsAuditioning(null);
-    utterance.onerror = () => setIsAuditioning(null);
-
-    window.speechSynthesis.speak(utterance);
+    try {
+      const result = await auditionVoicePresetWithAI(
+        preset,
+        settings,
+        () => setIsAuditioning(preset.id),
+        () => setIsAuditioning(null)
+      );
+      auditionAudioRef.current = result.audio;
+    } catch (err: any) {
+      console.warn("Audition error:", err);
+      setIsAuditioning(null);
+    }
   };
 
   // Synthesize Single Chapter Track
@@ -375,7 +490,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
             : t
         )
       );
-      showToast(`Chapter ${track.chapterNumber} audio synthesized successfully!`);
+      showToast(`Chapter ${track.chapterNumber} audio mastered with ${selectedVoicePreset.name}!`);
     } catch (err: any) {
       setTracks((prev) =>
         prev.map((t, idx) => (idx === index ? { ...t, status: "error" } : t))
@@ -501,6 +616,64 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
         </div>
       )}
 
+      {/* ElevenLabs API Key Modal */}
+      {showApiKeyModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-md bg-stone-900 border border-stone-700 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <Flame className="w-5 h-5 text-orange-400" />
+                <h3 className="font-serif font-bold text-stone-100 text-lg">
+                  ElevenLabs API Key Configuration
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowApiKeyModal(false)}
+                className="text-stone-400 hover:text-stone-200 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-stone-400 leading-relaxed">
+              Enter your personal ElevenLabs API Key to unlock voice cloning and ElevenLabs premier model library. Your key is stored securely in local storage.
+            </p>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-mono uppercase text-amber-400 font-bold">
+                API Key
+              </label>
+              <input
+                type="password"
+                value={tempApiKey}
+                onChange={(e) => setTempApiKey(e.target.value)}
+                placeholder="sk_..."
+                className="w-full px-4 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-stone-100 text-sm focus:border-amber-500 outline-none font-mono"
+              />
+            </div>
+
+            <div className="flex items-center justify-end space-x-3 pt-2">
+              <button
+                onClick={() => setShowApiKeyModal(false)}
+                className="px-4 py-2 rounded-xl text-stone-400 hover:text-stone-200 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setSettings((s) => ({ ...s, elevenLabsApiKey: tempApiKey }));
+                  setShowApiKeyModal(false);
+                  showToast("ElevenLabs API Key saved!");
+                }}
+                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs shadow-lg"
+              >
+                Save Key
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header Banner & Master Metrics */}
       <div className="relative rounded-3xl bg-gradient-to-br from-stone-900 via-stone-900/90 to-amber-950/40 border border-amber-500/20 p-6 sm:p-8 overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
@@ -522,8 +695,8 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
             </h1>
 
             <p className="text-xs sm:text-sm text-stone-400 leading-relaxed">
-              Synthesize broadcast-grade audiobook editions with theatrical voice presets, dynamic pacing,
-              and one-click distribution to local storage and Google Drive.
+              Synthesize broadcast-grade audiobook editions with Gemini 3.1 Neural AI and ElevenLabs voice actors,
+              theatrical cadence, and direct export to ZIP & Google Drive.
             </p>
           </div>
 
@@ -562,6 +735,65 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
               <span>{isUploadingToDrive ? "Uploading to Drive..." : "Save to Google Drive"}</span>
             </button>
           </div>
+        </div>
+
+        {/* Engine Selector Header Toolbar */}
+        <div className="mt-6 pt-4 border-t border-stone-800/80 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center space-x-2">
+            <span className="text-xs font-mono text-stone-400">Synthesis Engine:</span>
+            <div className="inline-flex rounded-xl bg-stone-950 border border-stone-800 p-1">
+              <button
+                type="button"
+                onClick={() => setSettings((s) => ({ ...s, voiceEngine: "gemini" }))}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  settings.voiceEngine === "gemini"
+                    ? "bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 font-bold shadow"
+                    : "text-stone-400 hover:text-stone-200"
+                }`}
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>Gemini 3.1 Neural AI (Default)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSettings((s) => ({ ...s, voiceEngine: "elevenlabs" }))}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  settings.voiceEngine === "elevenlabs"
+                    ? "bg-gradient-to-r from-orange-500 to-rose-600 text-stone-950 font-bold shadow"
+                    : "text-stone-400 hover:text-stone-200"
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5" />
+                <span>ElevenLabs Studio</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSettings((s) => ({ ...s, voiceEngine: "browser" }))}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  settings.voiceEngine === "browser"
+                    ? "bg-stone-700 text-stone-100 font-bold shadow"
+                    : "text-stone-400 hover:text-stone-200"
+                }`}
+              >
+                <Cpu className="w-3.5 h-3.5" />
+                <span>Device TTS</span>
+              </button>
+            </div>
+          </div>
+
+          {settings.voiceEngine === "elevenlabs" && (
+            <button
+              onClick={() => setShowApiKeyModal(true)}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-orange-950/80 hover:bg-orange-900 border border-orange-500/40 text-orange-300 text-xs font-semibold transition-colors"
+            >
+              <Key className="w-3.5 h-3.5" />
+              <span>
+                {settings.elevenLabsApiKey ? "✓ ElevenLabs Key Active" : "Add ElevenLabs API Key"}
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Progress Bar during batch generation */}
@@ -624,7 +856,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
               </div>
             )}
             <div className="absolute bottom-2 left-2 right-2 px-2 py-1 rounded-lg bg-black/80 backdrop-blur-md text-[10px] font-mono text-amber-300 text-center truncate">
-              {selectedVoicePreset.name}
+              {selectedVoicePreset.name} • {selectedVoicePreset.badge}
             </div>
           </div>
 
@@ -642,6 +874,8 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                   <span>Narrated by {selectedVoicePreset.name} ({selectedVoicePreset.accent})</span>
                   <span>•</span>
                   <span>{activeTrack?.wordCount.toLocaleString()} words</span>
+                  <span>•</span>
+                  <span className="text-amber-400/90">{selectedVoicePreset.badge}</span>
                 </div>
               </div>
 
@@ -700,10 +934,15 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
             {[0.75, 1.0, 1.25, 1.5, 2.0].map((rate) => (
               <button
                 key={rate}
-                onClick={() => setSettings((s) => ({ ...s, playbackSpeed: rate }))}
+                onClick={() => {
+                  setSettings((s) => ({ ...s, playbackSpeed: rate }));
+                  if (audioPlayerRef.current) {
+                    audioPlayerRef.current.playbackRate = rate;
+                  }
+                }}
                 className={`px-2.5 py-1 rounded-lg font-mono font-semibold transition-colors ${
                   settings.playbackSpeed === rate
-                    ? "bg-amber-500 text-stone-950 font-bold"
+                    ? "bg-amber-500 text-stone-950 shadow"
                     : "text-stone-400 hover:text-stone-200"
                 }`}
               >
@@ -712,7 +951,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
             ))}
           </div>
 
-          {/* Center: Main Play / Skip Buttons */}
+          {/* Center: Main Transport Controls */}
           <div className="flex items-center space-x-3">
             <button
               onClick={() => {
@@ -721,28 +960,55 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                 }
               }}
               disabled={activeTrackIndex === 0}
-              className="p-2.5 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 disabled:opacity-40 transition-colors"
+              className="w-9 h-9 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 flex items-center justify-center disabled:opacity-30 transition-colors"
               title="Previous Chapter"
             >
               <SkipBack className="w-4 h-4" />
             </button>
 
             <button
-              onClick={handleTogglePlay}
-              className="p-4 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 shadow-xl shadow-amber-950/60 transition-transform active:scale-95"
-              title={isPlaying ? "Pause" : "Play"}
+              onClick={() => {
+                if (audioPlayerRef.current) {
+                  audioPlayerRef.current.currentTime = Math.max(0, audioPlayerRef.current.currentTime - 15);
+                }
+              }}
+              className="w-9 h-9 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 flex items-center justify-center transition-colors"
+              title="Rewind 15s"
             >
-              {isPlaying ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current ml-0.5" />}
+              <RotateCcw className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={handleTogglePlay}
+              className="w-14 h-14 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 flex items-center justify-center font-bold shadow-xl shadow-amber-950/60 transition-transform active:scale-95 cursor-pointer"
+            >
+              {isPlaying ? (
+                <Pause className="w-6 h-6 fill-stone-950" />
+              ) : (
+                <Play className="w-6 h-6 fill-stone-950 ml-0.5" />
+              )}
             </button>
 
             <button
               onClick={() => {
-                if (activeTrackIndex + 1 < tracks.length) {
+                if (audioPlayerRef.current) {
+                  audioPlayerRef.current.currentTime = Math.min(duration, audioPlayerRef.current.currentTime + 15);
+                }
+              }}
+              className="w-9 h-9 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 flex items-center justify-center transition-colors"
+              title="Forward 15s"
+            >
+              <RotateCw className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => {
+                if (activeTrackIndex < tracks.length - 1) {
                   startPlayingTrack(activeTrackIndex + 1);
                 }
               }}
-              disabled={activeTrackIndex + 1 >= tracks.length}
-              className="p-2.5 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 disabled:opacity-40 transition-colors"
+              disabled={activeTrackIndex === tracks.length - 1}
+              className="w-9 h-9 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 flex items-center justify-center disabled:opacity-30 transition-colors"
               title="Next Chapter"
             >
               <SkipForward className="w-4 h-4" />
@@ -753,7 +1019,13 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
           <div className="flex items-center space-x-3">
             <div className="flex items-center space-x-2 bg-stone-950 border border-stone-800 rounded-xl px-3 py-1.5">
               <button
-                onClick={() => setIsMuted(!isMuted)}
+                onClick={() => {
+                  const nextMute = !isMuted;
+                  setIsMuted(nextMute);
+                  if (audioPlayerRef.current) {
+                    audioPlayerRef.current.muted = nextMute;
+                  }
+                }}
                 className="text-stone-400 hover:text-stone-200"
               >
                 {isMuted || volume === 0 ? (
@@ -769,7 +1041,11 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                 step="0.05"
                 value={isMuted ? 0 : volume}
                 onChange={(e) => {
-                  setVolume(parseFloat(e.target.value));
+                  const val = parseFloat(e.target.value);
+                  setVolume(val);
+                  if (audioPlayerRef.current) {
+                    audioPlayerRef.current.volume = val;
+                  }
                   if (isMuted) setIsMuted(false);
                 }}
                 className="w-20 accent-amber-500 cursor-pointer"
@@ -778,7 +1054,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
             <button
               onClick={() => handleSynthesizeSingleTrack(activeTrackIndex)}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold transition-colors"
+              className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold transition-colors cursor-pointer"
               title="Synthesize audio file for current chapter"
             >
               <FileAudio className="w-3.5 h-3.5" />
@@ -798,7 +1074,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
               <span>Select Narrator Voice Profile</span>
             </h2>
             <p className="text-xs text-stone-400">
-              Choose from 7 bespoke theatrical voices with tailored accents, cadences, and pitch harmonics.
+              Choose from bespoke theatrical AI voice personas with tailored accents, cadences, and dramatic depth.
             </p>
           </div>
         </div>
@@ -846,10 +1122,13 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                   </p>
 
                   <div className="flex flex-wrap gap-1 pt-1">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                      {preset.badge}
+                    </span>
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-stone-800 text-stone-300 border border-stone-700">
                       {preset.accent}
                     </span>
-                    {preset.suggestedGenres.slice(0, 2).map((g) => (
+                    {preset.suggestedGenres.slice(0, 1).map((g) => (
                       <span
                         key={g}
                         className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-950 text-stone-400"
@@ -868,7 +1147,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                       e.stopPropagation();
                       handleAuditionVoice(preset);
                     }}
-                    className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       isAuditioning === preset.id
                         ? "bg-amber-500 text-stone-950 font-bold"
                         : "bg-stone-800 hover:bg-stone-700 text-stone-300"
@@ -883,7 +1162,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                   </button>
 
                   <span className="text-[10px] font-mono text-stone-500">
-                    Pitch: {preset.pitch}x
+                    {preset.geminiVoice}
                   </span>
                 </div>
               </div>
@@ -911,7 +1190,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
             <button
               onClick={handleBatchSynthesizeAll}
               disabled={isBatchGenerating}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isBatchGenerating ? "animate-spin" : ""}`} />
               <span>Re-Synthesize All</span>
@@ -942,7 +1221,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                         startPlayingTrack(idx);
                       }
                     }}
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-transform active:scale-95 ${
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-transform active:scale-95 cursor-pointer ${
                       isActive && isPlaying
                         ? "bg-amber-500 text-stone-950 shadow-md shadow-amber-500/30"
                         : "bg-stone-800 hover:bg-stone-700 text-stone-300"
@@ -957,22 +1236,22 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
                   <div className="min-w-0">
                     <div className="flex items-center space-x-2">
-                      <span className="text-[11px] font-mono font-bold text-amber-400">
-                        Ch. {track.chapterNumber}
+                      <span className="text-[11px] font-mono text-amber-400 font-bold">
+                        Ch {track.chapterNumber}
                       </span>
-                      <h3 className="font-serif font-bold text-stone-100 text-sm truncate">
+                      <h4 className="font-serif font-bold text-stone-200 text-sm truncate">
                         {track.chapterTitle}
-                      </h3>
+                      </h4>
                     </div>
-                    <div className="flex items-center space-x-3 text-[11px] font-mono text-stone-400">
+                    <div className="text-[11px] text-stone-400 flex items-center space-x-2 pt-0.5">
                       <span>{track.wordCount.toLocaleString()} words</span>
                       <span>•</span>
                       <span>~{track.estimatedDurationMinutes} mins</span>
                       {track.actualDurationSeconds && (
                         <>
                           <span>•</span>
-                          <span className="text-emerald-400">
-                            Actual: {formatTime(track.actualDurationSeconds)}
+                          <span className="text-emerald-400 font-mono">
+                            {formatTime(track.actualDurationSeconds)}
                           </span>
                         </>
                       )}
@@ -986,16 +1265,16 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                   <span
                     className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold border ${
                       track.status === "ready"
-                        ? "bg-emerald-950 text-emerald-300 border-emerald-500/30"
+                        ? "bg-emerald-950 text-emerald-400 border-emerald-500/40"
                         : track.status === "synthesizing"
-                        ? "bg-amber-950 text-amber-300 border-amber-500/30 animate-pulse"
-                        : "bg-stone-900 text-stone-400 border-stone-800"
+                        ? "bg-amber-950 text-amber-300 border-amber-500/40 animate-pulse"
+                        : "bg-stone-900 text-stone-500 border-stone-800"
                     }`}
                   >
                     {track.status === "ready"
-                      ? "Ready"
+                      ? "✓ Mastered"
                       : track.status === "synthesizing"
-                      ? "Synthesizing"
+                      ? "Synthesizing..."
                       : "Unrendered"}
                   </span>
 
@@ -1005,29 +1284,37 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                       setEditingTrack(track);
                       setEditedScriptText(track.narrationScript);
                     }}
-                    className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 transition-colors"
-                    title="View & Edit Spoken Narration Script"
+                    className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition-colors cursor-pointer"
+                    title="View & Edit Spoken Script"
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
 
-                  {/* Synthesize Single */}
+                  {/* Synthesize Track Button */}
                   <button
                     onClick={() => handleSynthesizeSingleTrack(idx)}
-                    className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-400 transition-colors"
-                    title="Synthesize Audio File (.WAV)"
+                    disabled={track.status === "synthesizing"}
+                    className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-400 hover:text-amber-300 transition-colors disabled:opacity-50 cursor-pointer"
+                    title="Synthesize audio for this chapter"
                   >
-                    <RefreshCw className="w-4 h-4" />
+                    <FileAudio className="w-4 h-4" />
                   </button>
 
-                  {/* Download Single Track */}
+                  {/* Download Single WAV */}
                   <button
-                    onClick={() => downloadAudioTrackFile(track, book.title)}
-                    className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium transition-colors"
-                    title="Download Chapter Audio WAV"
+                    onClick={() => {
+                      try {
+                        downloadAudioTrackFile(track, book.title);
+                        showToast(`Downloaded Chapter ${track.chapterNumber} WAV!`);
+                      } catch (err: any) {
+                        showToast(err.message);
+                      }
+                    }}
+                    disabled={!track.audioBlob && !track.audioUrl}
+                    className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition-colors disabled:opacity-30 cursor-pointer"
+                    title="Download Chapter WAV"
                   >
-                    <Download className="w-3.5 h-3.5 text-stone-400" />
-                    <span>WAV</span>
+                    <Download className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -1036,66 +1323,61 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 5. SCRIPT EDIT MODAL */}
-      {/* ========================================================================= */}
+      {/* Script Edit Modal */}
       {editingTrack && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl bg-stone-900 border border-stone-700 rounded-3xl p-6 sm:p-8 space-y-4 shadow-2xl animate-scaleUp">
-            <div className="flex items-center justify-between border-b border-stone-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-2xl bg-stone-900 border border-stone-700 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-800 pb-4">
               <div>
-                <h3 className="font-serif font-bold text-lg text-stone-100">
-                  Edit Narration Script — Chapter {editingTrack.chapterNumber}: {editingTrack.chapterTitle}
+                <span className="text-xs font-mono text-amber-400 font-bold">
+                  Chapter {editingTrack.chapterNumber} Spoken Script
+                </span>
+                <h3 className="font-serif font-bold text-stone-100 text-lg">
+                  {editingTrack.chapterTitle}
                 </h3>
-                <p className="text-xs text-stone-400">
-                  Customize pronunciation, phonetic spellings, breath marks, or spoken title cards.
-                </p>
               </div>
               <button
                 onClick={() => setEditingTrack(null)}
-                className="p-2 rounded-xl bg-stone-800 text-stone-400 hover:text-white"
+                className="text-stone-400 hover:text-stone-200 text-sm font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
+            <p className="text-xs text-stone-400">
+              Customize the exact narration script read by the voice actor. Add pronunciation cues, pauses, or editorial announcements.
+            </p>
+
             <textarea
+              rows={12}
               value={editedScriptText}
               onChange={(e) => setEditedScriptText(e.target.value)}
-              rows={12}
-              className="w-full rounded-2xl bg-stone-950 border border-stone-800 p-4 text-xs sm:text-sm font-mono text-stone-200 focus:outline-none focus:border-amber-500/80 leading-relaxed"
-              placeholder="Spoken narration script..."
+              className="w-full p-4 rounded-2xl bg-stone-950 border border-stone-700 text-stone-100 text-sm leading-relaxed focus:border-amber-500 outline-none font-sans"
             />
 
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-xs font-mono text-stone-400">
-                {editedScriptText.trim().split(/\s+/).filter(Boolean).length} words
-              </span>
-
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => setEditingTrack(null)}
-                  className="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    setTracks((prev) =>
-                      prev.map((t) =>
-                        t.id === editingTrack.id
-                          ? { ...t, narrationScript: editedScriptText, status: "idle" }
-                          : t
-                      )
-                    );
-                    setEditingTrack(null);
-                    showToast("Narration script updated!");
-                  }}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold shadow-lg"
-                >
-                  Save Script
-                </button>
-              </div>
+            <div className="flex items-center justify-end space-x-3 pt-2">
+              <button
+                onClick={() => setEditingTrack(null)}
+                className="px-4 py-2 rounded-xl text-stone-400 hover:text-stone-200 text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setTracks((prev) =>
+                    prev.map((t) =>
+                      t.id === editingTrack.id
+                        ? { ...t, narrationScript: editedScriptText, status: "idle" }
+                        : t
+                    )
+                  );
+                  setEditingTrack(null);
+                  showToast("Chapter script updated!");
+                }}
+                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs shadow-lg cursor-pointer"
+              >
+                Save Script Changes
+              </button>
             </div>
           </div>
         </div>

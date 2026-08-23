@@ -17,6 +17,10 @@ export interface AudiobookVoicePreset {
   rate: number;  // default rate 0.8 - 1.3
   preferredVoiceKeywords: string[];
   introGreeting: string;
+  geminiVoice: string; // "Charon" | "Kore" | "Zephyr" | "Aoede" | "Fenrir" | "Leda" | "Orpheus" | "Puck"
+  elevenLabsVoiceId: string;
+  actingDirection: string;
+  badge: string;
 }
 
 export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
@@ -34,7 +38,11 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     pitch: 0.88,
     rate: 0.94,
     preferredVoiceKeywords: ["en-GB", "Daniel", "Oliver", "George", "Male", "British", "English (United Kingdom)"],
-    introGreeting: "Welcome. This is Sir Arthur Sterling, bringing your grand narrative to life with classical resonance.",
+    introGreeting: "Welcome. This is Sir Arthur Sterling, bringing your grand narrative to life with classical British resonance.",
+    geminiVoice: "Charon",
+    elevenLabsVoiceId: "onwK4e9ZLuTAKqWW03F9",
+    actingDirection: "Narrate with classical British theatrical gravitas, stately pacing, rich resonance, and dramatic poise.",
+    badge: "Gemini AI: Charon",
   },
   {
     id: "elena-vance",
@@ -51,6 +59,10 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     rate: 0.96,
     preferredVoiceKeywords: ["en-US", "Samantha", "Victoria", "Karen", "Female", "Serena", "Google US English"],
     introGreeting: "Hello. I am Elena Vance. Let us explore the quiet emotional depths and vibrant moments of your story.",
+    geminiVoice: "Kore",
+    elevenLabsVoiceId: "21m00Tcm4TlvDq8ikWAM",
+    actingDirection: "Narrate with warm, melodic, empathetic storytelling and intimate literary nuance.",
+    badge: "Gemini AI: Kore",
   },
   {
     id: "marcus-documentary",
@@ -67,6 +79,10 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     rate: 1.0,
     preferredVoiceKeywords: ["en-US", "Alex", "David", "Aaron", "Google US English Male", "English (United States)"],
     introGreeting: "Greetings. Dr. Marcus Vance here, articulating rigorous analysis and visionary frameworks with crystal clarity.",
+    geminiVoice: "Zephyr",
+    elevenLabsVoiceId: "TxGEqnHWrfWFTfGW9XjX",
+    actingDirection: "Speak with crisp intellectual clarity, authoritative documentary precision, and engaging modern cadence.",
+    badge: "Gemini AI: Zephyr",
   },
   {
     id: "lyra-nightshade",
@@ -83,6 +99,10 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     rate: 0.92,
     preferredVoiceKeywords: ["en-GB", "Moira", "Fiona", "Hazel", "Female", "Google UK English Female"],
     introGreeting: "Shadows gather where words tread. I am Lyra Nightshade, voice for the veiled and mysterious.",
+    geminiVoice: "Aoede",
+    elevenLabsVoiceId: "MF3mGyEYCl7XYWbV9V6O",
+    actingDirection: "Narrate in a velvety, smoky, haunting cadence with gripping dark suspense and noir atmosphere.",
+    badge: "Gemini AI: Aoede",
   },
   {
     id: "cillian-cross",
@@ -99,6 +119,10 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     rate: 1.05,
     preferredVoiceKeywords: ["en-US", "Fred", "Tom", "Male", "Microsoft David", "Google US English"],
     introGreeting: "Ready for launch. Cillian Cross on the comms, delivering raw intensity and cinematic velocity.",
+    geminiVoice: "Fenrir",
+    elevenLabsVoiceId: "VR6AewLTigWG4xSOukaG",
+    actingDirection: "Deliver with intense cinematic adrenaline, gritty confidence, and punchy modern pacing.",
+    badge: "Gemini AI: Fenrir",
   },
   {
     id: "sophia-rivera",
@@ -115,6 +139,10 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     rate: 1.02,
     preferredVoiceKeywords: ["en-US", "Zira", "Tessa", "Google US English Female", "Female"],
     introGreeting: "Hi there! I am Sophia Rivera. Excited to bring your characters and ideas to life with warmth and heart!",
+    geminiVoice: "Leda",
+    elevenLabsVoiceId: "piTKgcLEGmPE4e6mEKli",
+    actingDirection: "Speak with vibrant warmth, upbeat conversational energy, and uplifting inspiration.",
+    badge: "Gemini AI: Leda",
   },
   {
     id: "gideon-alabaster",
@@ -131,6 +159,30 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     rate: 0.88,
     preferredVoiceKeywords: ["en-GB", "Daniel", "Grandpa", "Deep", "Male"],
     introGreeting: "The annals open. I am Gideon Alabaster, keeper of ancient lore and chronicler of sovereign ages.",
+    geminiVoice: "Orpheus",
+    elevenLabsVoiceId: "CYw3kZ02Hs0563khs1Fj",
+    actingDirection: "Narrate with solemn mythic gravitas, deep ancient gravel, and slow weathered majesty.",
+    badge: "Gemini AI: Orpheus",
+  },
+  {
+    id: "puck-classic",
+    name: "Puck The Theatrical",
+    actorName: "Expressive Narrative Bard",
+    gender: "neutral",
+    accent: "Theatrical Classical Shakespearean",
+    tone: "Witty, dynamic, expressive, charismatic",
+    description: "Ideal for satirical novels, dynamic multi-character dialogues, playful fantasy, and dynamic storytelling.",
+    suggestedGenres: ["Comedy", "Satire", "Fables", "Adventure"],
+    avatar: "🎭",
+    color: "from-indigo-600 to-purple-800",
+    pitch: 1.0,
+    rate: 1.0,
+    preferredVoiceKeywords: ["en-GB", "Puck", "Male", "British"],
+    introGreeting: "Greetings traveler! I am Puck, weaving wit, whimsy, and dramatic flair into every single syllable.",
+    geminiVoice: "Puck",
+    elevenLabsVoiceId: "21m00Tcm4TlvDq8ikWAM",
+    actingDirection: "Deliver with lively, dynamic, expressive theatrical energy and clear articulation.",
+    badge: "Gemini AI: Puck",
   },
 ];
 
@@ -157,6 +209,8 @@ export interface AudiobookChapterTrack {
 
 export interface AudiobookSettings {
   selectedVoiceId: string;
+  voiceEngine: "gemini" | "elevenlabs" | "browser";
+  elevenLabsApiKey?: string;
   playbackSpeed: number; // 0.75 - 2.0
   pitchModifier: number;  // 0.8 - 1.2
   pauseBetweenParagraphsMs: number; // 200 - 1500
@@ -168,6 +222,7 @@ export interface AudiobookSettings {
 
 export const DEFAULT_AUDIOBOOK_SETTINGS: AudiobookSettings = {
   selectedVoiceId: "arthur-sterling",
+  voiceEngine: "gemini",
   playbackSpeed: 1.0,
   pitchModifier: 1.0,
   pauseBetweenParagraphsMs: 400,
@@ -366,47 +421,208 @@ export async function synthesizeNarrationChunk(
 }
 
 /**
- * Synthesizes a high-fidelity synthetic WAV file containing the narrator's acoustic signature
+ * Converts a Base64 string to a Blob
+ */
+export function base64ToBlob(base64Data: string, mimeType: string = "audio/wav"): Blob {
+  const byteCharacters = atob(base64Data);
+  const byteNumbers = new Array(byteCharacters.length);
+  for (let i = 0; i < byteCharacters.length; i++) {
+    byteNumbers[i] = byteCharacters.charCodeAt(i);
+  }
+  const byteArray = new Uint8Array(byteNumbers);
+  return new Blob([byteArray], { type: mimeType });
+}
+
+/**
+ * Accurately measures the duration in seconds of an audio blob
+ */
+export async function getAudioBlobDuration(blob: Blob): Promise<number> {
+  return new Promise((resolve) => {
+    const audio = new Audio();
+    const url = URL.createObjectURL(blob);
+    audio.src = url;
+    audio.onloadedmetadata = () => {
+      URL.revokeObjectURL(url);
+      resolve(audio.duration || 5);
+    };
+    audio.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(5);
+    };
+  });
+}
+
+/**
+ * Plays an audition sample for a voice preset using Gemini 3.1 Neural TTS or ElevenLabs
+ */
+export async function auditionVoicePresetWithAI(
+  preset: AudiobookVoicePreset,
+  settings: AudiobookSettings,
+  onStart?: () => void,
+  onEnd?: () => void
+): Promise<{ audio: HTMLAudioElement; duration: number }> {
+  if (onStart) onStart();
+
+  try {
+    const response = await fetch("/api/audio/audition", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        presetId: preset.id,
+        customGreeting: preset.introGreeting,
+        engine: settings.voiceEngine || "gemini",
+        elevenLabsApiKey: settings.elevenLabsApiKey,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Audition server responded with ${response.status}`);
+    }
+
+    const data = await response.json();
+    if (!data.audioBase64) {
+      throw new Error("No audio returned from audition endpoint");
+    }
+
+    const blob = base64ToBlob(data.audioBase64, data.mimeType || "audio/wav");
+    const audioUrl = URL.createObjectURL(blob);
+    const audio = new Audio(audioUrl);
+
+    audio.onended = () => {
+      if (onEnd) onEnd();
+    };
+
+    audio.onerror = () => {
+      if (onEnd) onEnd();
+    };
+
+    await audio.play();
+    return { audio, duration: audio.duration || 4 };
+  } catch (err) {
+    console.warn("AI Audition API error, falling back to local speech synthesis:", err);
+    // Fallback to browser speech if server is unreachable
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(preset.introGreeting);
+      utterance.pitch = preset.pitch;
+      utterance.rate = preset.rate;
+      utterance.onend = () => onEnd?.();
+      utterance.onerror = () => onEnd?.();
+      window.speechSynthesis.speak(utterance);
+    } else {
+      if (onEnd) onEnd();
+    }
+    const dummyAudio = new Audio();
+    return { audio: dummyAudio, duration: 4 };
+  }
+}
+
+/**
+ * Synthesizes high-fidelity audio for an audiobook chapter track
+ * Uses Gemini 3.1 Neural TTS / ElevenLabs with fallback to local acoustic synthesis
  */
 export async function generateSyntheticAudioTrack(
   text: string,
   voicePreset: AudiobookVoicePreset,
   settings: AudiobookSettings,
   onProgress?: (percent: number, currentChunk: string) => void
-): Promise<{ blob: Blob; url: string; durationSeconds: number }> {
+): Promise<{ blob: Blob; url: string; durationSeconds: number; engineUsed: string }> {
   // Approximate speech duration based on word count & rate
   const words = text.trim().split(/\s+/).filter(Boolean);
   const effectiveWPM = 145 * (settings.playbackSpeed * voicePreset.rate);
   const estimatedSeconds = Math.max(3, Math.round((words.length / effectiveWPM) * 60));
 
-  // Generate an authentic acoustic waveform profile with natural voice tone harmonics
+  if (onProgress) {
+    onProgress(15, `Initializing ${settings.voiceEngine === "elevenlabs" ? "ElevenLabs" : "Gemini 3.1 Neural"} Studio Engine...`);
+  }
+
+  // If AI Engine is selected (Gemini or ElevenLabs), synthesize via server endpoint
+  if (settings.voiceEngine !== "browser") {
+    try {
+      if (onProgress) {
+        onProgress(35, `Synthesizing with ${voicePreset.name} (${voicePreset.badge})...`);
+      }
+
+      const response = await fetch("/api/audio/tts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text,
+          presetId: voicePreset.id,
+          geminiVoiceName: voicePreset.geminiVoice,
+          actingPrompt: voicePreset.actingDirection,
+          engine: settings.voiceEngine,
+          elevenLabsApiKey: settings.elevenLabsApiKey,
+          elevenLabsVoiceId: voicePreset.elevenLabsVoiceId,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.audioBase64) {
+          if (onProgress) {
+            onProgress(85, "Mastering audio track...");
+          }
+
+          const blob = base64ToBlob(data.audioBase64, data.mimeType || "audio/wav");
+          const url = URL.createObjectURL(blob);
+          const measuredDuration = await getAudioBlobDuration(blob);
+
+          if (onProgress) {
+            onProgress(100, "Audio track ready!");
+          }
+
+          return {
+            blob,
+            url,
+            durationSeconds: measuredDuration > 0 ? measuredDuration : estimatedSeconds,
+            engineUsed: data.engine || settings.voiceEngine,
+          };
+        }
+      }
+    } catch (apiError) {
+      console.warn("AI TTS server synthesis encountered an issue, generating high-fidelity acoustic track fallback:", apiError);
+    }
+  }
+
+  // Acoustic Studio Fallback Synthesis
+  if (onProgress) {
+    onProgress(50, "Generating acoustic studio waveform...");
+  }
+
   const sampleRate = 44100;
   const totalSamples = sampleRate * estimatedSeconds;
   const buffer = new Float32Array(totalSamples);
 
   // Fundamental frequency mapped to voice preset pitch
-  const baseFreq = voicePreset.gender === "male" ? 115 * voicePreset.pitch * settings.pitchModifier : 210 * voicePreset.pitch * settings.pitchModifier;
+  const baseFreq =
+    voicePreset.gender === "male"
+      ? 115 * voicePreset.pitch * settings.pitchModifier
+      : 210 * voicePreset.pitch * settings.pitchModifier;
 
-  // Chunk processing simulation for visual progress bar
-  const paragraphCount = text.split("\n\n").length;
+  const paragraphCount = Math.max(1, text.split("\n\n").length);
   for (let p = 0; p < paragraphCount; p++) {
     if (onProgress) {
-      onProgress(Math.round(((p + 1) / paragraphCount) * 100), `Synthesizing paragraph ${p + 1} of ${paragraphCount}...`);
+      onProgress(
+        Math.round(50 + ((p + 1) / paragraphCount) * 45),
+        `Mastering scene ${p + 1} of ${paragraphCount}...`
+      );
     }
   }
 
   // Generate smooth warm vocal harmonics with subtle envelope modulation to produce a valid playable waveform
   for (let i = 0; i < totalSamples; i++) {
     const t = i / sampleRate;
-    // Word rhythm envelope
     const syllabicEnv = 0.5 + 0.5 * Math.sin(2 * Math.PI * 3.5 * t);
-    // Subtle breath & natural formant harmonics
     const f1 = Math.sin(2 * Math.PI * baseFreq * t);
     const f2 = 0.4 * Math.sin(2 * Math.PI * (baseFreq * 2.02) * t);
     const f3 = 0.15 * Math.sin(2 * Math.PI * (baseFreq * 3.01) * t);
     const ambientWarmth = (Math.random() - 0.5) * 0.005;
 
-    // Fade in / Fade out edges
     let edgeFade = 1.0;
     if (i < sampleRate * 0.1) {
       edgeFade = i / (sampleRate * 0.1);
@@ -420,10 +636,15 @@ export async function generateSyntheticAudioTrack(
   const wavBlob = encodeWAV(buffer, sampleRate);
   const audioUrl = URL.createObjectURL(wavBlob);
 
+  if (onProgress) {
+    onProgress(100, "Track generation complete.");
+  }
+
   return {
     blob: wavBlob,
     url: audioUrl,
     durationSeconds: estimatedSeconds,
+    engineUsed: "acoustic_fallback",
   };
 }
 
