@@ -113,6 +113,15 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
   const [isAuditioning, setIsAuditioning] = useState<string | null>(null);
   const [showApiKeyModal, setShowApiKeyModal] = useState<boolean>(false);
   const [tempApiKey, setTempApiKey] = useState<string>(settings.elevenLabsApiKey || "");
+  const [isVerifyingKey, setIsVerifyingKey] = useState<boolean>(false);
+  const [keyVerifyResult, setKeyVerifyResult] = useState<{
+    valid: boolean;
+    tier?: string;
+    characterCount?: number;
+    characterLimit?: number;
+    voices?: any[];
+    message?: string;
+  } | null>(null);
 
   // Batch Generation & Upload State
   const [isBatchGenerating, setIsBatchGenerating] = useState<boolean>(false);
@@ -252,7 +261,36 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  // Play / Pause Speech Narration (Supports both synthesized audio and live speech)
+  // Verify ElevenLabs API Key via Server Proxy
+  const handleVerifyElevenLabsKey = async () => {
+    if (!tempApiKey.trim()) {
+      showToast("Please enter an API key to verify.");
+      return;
+    }
+    setIsVerifyingKey(true);
+    setKeyVerifyResult(null);
+    try {
+      const res = await fetch("/api/audio/elevenlabs/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: tempApiKey.trim() }),
+      });
+      const data = await res.json();
+      setKeyVerifyResult(data);
+      if (data.valid) {
+        showToast("ElevenLabs Key successfully connected & verified!");
+      } else {
+        showToast(data.message || "Invalid ElevenLabs API key.");
+      }
+    } catch (err: any) {
+      setKeyVerifyResult({ valid: false, message: err.message || "Network error verifying key." });
+      showToast("Failed to verify key with server.");
+    } finally {
+      setIsVerifyingKey(false);
+    }
+  };
+
+  // Play / Pause Speech Narration (Supports both synthesized audio files and browser speech)
   const handleTogglePlay = async () => {
     const currentTrack = tracks[activeTrackIndex];
     if (!currentTrack) return;
@@ -270,13 +308,25 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
       return;
     }
 
-    // 2. If track already has audio URL, play it
+    // 2. If browser speech synthesis is currently speaking
+    if (typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.speaking) {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        setIsPlaying(true);
+      } else {
+        window.speechSynthesis.pause();
+        setIsPlaying(false);
+      }
+      return;
+    }
+
+    // 3. If track has audio URL, play it
     if (currentTrack.audioUrl) {
       playTrackAudio(currentTrack.audioUrl, activeTrackIndex);
       return;
     }
 
-    // 3. Otherwise start playback via synthesis or speech
+    // 4. Otherwise start playback via synthesis or speech
     startPlayingTrack(activeTrackIndex);
   };
 
@@ -284,6 +334,10 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     if (audioPlayerRef.current) {
       audioPlayerRef.current.pause();
     }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+
     const audio = new Audio(url);
     audioPlayerRef.current = audio;
     audio.playbackRate = settings.playbackSpeed;
@@ -308,7 +362,8 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
     audio.onerror = () => {
       setIsPlaying(false);
-      showToast("Audio playback error. Re-synthesizing track...");
+      showToast("Audio playback error. Switching to device speech narration...");
+      startPlayingTrack(index);
     };
 
     audio.play();
@@ -320,6 +375,14 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     const track = tracks[index];
     if (!track) return;
 
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.pause();
+      audioPlayerRef.current = null;
+    }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+
     setActiveTrackIndex(index);
     setCurrentTime(0);
 
@@ -329,7 +392,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
       return;
     }
 
-    // If not synthesized yet, auto-synthesize with Gemini / ElevenLabs for high quality
+    // If not synthesized yet, auto-synthesize with Gemini / ElevenLabs if requested
     if (settings.voiceEngine !== "browser") {
       showToast(`Synthesizing Chapter ${track.chapterNumber} with ${selectedVoicePreset.name}...`);
       try {
@@ -343,34 +406,50 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
           settings
         );
 
-        setTracks((prev) =>
-          prev.map((t, idx) =>
-            idx === index
-              ? {
-                  ...t,
-                  status: "ready",
-                  audioBlob: synth.blob,
-                  audioUrl: synth.url,
-                  actualDurationSeconds: synth.durationSeconds,
-                  generatedAt: new Date().toISOString(),
-                  fileSizeBytes: synth.blob.size,
-                }
-              : t
-          )
-        );
+        if (synth.url) {
+          setTracks((prev) =>
+            prev.map((t, idx) =>
+              idx === index
+                ? {
+                    ...t,
+                    status: "ready",
+                    audioBlob: synth.blob,
+                    audioUrl: synth.url,
+                    actualDurationSeconds: synth.durationSeconds,
+                    generatedAt: new Date().toISOString(),
+                    fileSizeBytes: synth.blob?.size,
+                  }
+                : t
+            )
+          );
 
-        playTrackAudio(synth.url, index);
-        return;
+          playTrackAudio(synth.url, index);
+          return;
+        } else {
+          // Cloud TTS was rate-limited or unavailable; mark ready for high-fidelity device speech
+          setTracks((prev) =>
+            prev.map((t, idx) =>
+              idx === index
+                ? {
+                    ...t,
+                    status: "ready",
+                    actualDurationSeconds: synth.durationSeconds,
+                  }
+                : t
+            )
+          );
+        }
       } catch (err: any) {
         console.warn("Auto-synth error, falling back to speech synthesis:", err);
       }
     }
 
-    // Fallback: Browser Web Speech
+    // Fallback & Device Speech: High-fidelity natural browser speech synthesis (100% genuine voice, zero honking)
     if (!window.speechSynthesis) {
       showToast("Speech synthesis is not supported on this browser.");
       return;
     }
+
     window.speechSynthesis.cancel();
 
     const script = track.narrationScript;
@@ -392,11 +471,11 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
     const startTime = Date.now();
     const interval = setInterval(() => {
-      if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+      if (window.speechSynthesis && window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
         const elapsed = Math.round((Date.now() - startTime) / 1000);
         setCurrentTime(Math.min(estimatedSecs, elapsed));
       }
-    }, 500);
+    }, 400);
 
     utterance.onstart = () => {
       setIsPlaying(true);
@@ -420,11 +499,12 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     utterance.onerror = (e) => {
       clearInterval(interval);
       setIsPlaying(false);
-      console.warn("Audio playback ended/interrupted:", e);
+      console.warn("Speech playback finished/interrupted:", e);
     };
 
     activeUtteranceRef.current = utterance;
     window.speechSynthesis.speak(utterance);
+    setIsPlaying(true);
   };
 
   // Audition Voice Preset with High-Fidelity AI (Gemini Neural TTS / ElevenLabs)
@@ -485,12 +565,12 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                 audioUrl: synth.url,
                 actualDurationSeconds: synth.durationSeconds,
                 generatedAt: new Date().toISOString(),
-                fileSizeBytes: synth.blob.size,
+                fileSizeBytes: synth.blob?.size,
               }
             : t
         )
       );
-      showToast(`Chapter ${track.chapterNumber} audio mastered with ${selectedVoicePreset.name}!`);
+      showToast(`Chapter ${track.chapterNumber} ready with ${selectedVoicePreset.name}!`);
     } catch (err: any) {
       setTracks((prev) =>
         prev.map((t, idx) => (idx === index ? { ...t, status: "error" } : t))
@@ -534,16 +614,16 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
           audioUrl: synth.url,
           actualDurationSeconds: synth.durationSeconds,
           generatedAt: new Date().toISOString(),
-          fileSizeBytes: synth.blob.size,
+          fileSizeBytes: synth.blob?.size,
         };
 
         setTracks([...updatedTracks]);
         setBatchProgress(Math.round(((i + 1) / updatedTracks.length) * 100));
       }
 
-      showToast(`All ${tracks.length} chapters synthesized and mastered!`);
+      showToast(`All ${tracks.length} chapters prepared for narration with ${selectedVoicePreset.name}!`);
     } catch (err: any) {
-      showToast(`Batch synthesis error: ${err.message}`);
+      showToast(`Batch preparation error: ${err.message}`);
     } finally {
       setIsBatchGenerating(false);
       setBatchStatusText("");
@@ -619,43 +699,123 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
       {/* ElevenLabs API Key Modal */}
       {showApiKeyModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md bg-stone-900 border border-stone-700 rounded-3xl p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-lg bg-stone-900 border border-stone-700 rounded-3xl p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <Flame className="w-5 h-5 text-orange-400" />
                 <h3 className="font-serif font-bold text-stone-100 text-lg">
-                  ElevenLabs API Key Configuration
+                  ElevenLabs Studio Configuration
                 </h3>
               </div>
               <button
-                onClick={() => setShowApiKeyModal(false)}
-                className="text-stone-400 hover:text-stone-200 text-sm font-bold"
+                onClick={() => {
+                  setShowApiKeyModal(false);
+                  setKeyVerifyResult(null);
+                }}
+                className="text-stone-400 hover:text-stone-200 text-sm font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             <p className="text-xs text-stone-400 leading-relaxed">
-              Enter your personal ElevenLabs API Key to unlock voice cloning and ElevenLabs premier model library. Your key is stored securely in local storage.
+              Enter your personal ElevenLabs API Key to generate ultra-lifelike audio directly using ElevenLabs' sovereign neural voice models. Your key is stored safely in your browser storage.
             </p>
 
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-mono uppercase text-amber-400 font-bold">
-                API Key
-              </label>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-mono uppercase text-amber-400 font-bold">
+                  XI API Key
+                </label>
+                {tempApiKey && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTempApiKey("");
+                      setKeyVerifyResult(null);
+                    }}
+                    className="text-[10px] font-mono text-rose-400 hover:underline cursor-pointer"
+                  >
+                    Clear Key
+                  </button>
+                )}
+              </div>
               <input
                 type="password"
                 value={tempApiKey}
-                onChange={(e) => setTempApiKey(e.target.value)}
+                onChange={(e) => {
+                  setTempApiKey(e.target.value);
+                  setKeyVerifyResult(null);
+                }}
                 placeholder="sk_..."
                 className="w-full px-4 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-stone-100 text-sm focus:border-amber-500 outline-none font-mono"
               />
             </div>
 
-            <div className="flex items-center justify-end space-x-3 pt-2">
+            {/* Test Connection Button */}
+            <div className="flex items-center space-x-3">
               <button
-                onClick={() => setShowApiKeyModal(false)}
-                className="px-4 py-2 rounded-xl text-stone-400 hover:text-stone-200 text-xs font-semibold"
+                type="button"
+                onClick={handleVerifyElevenLabsKey}
+                disabled={isVerifyingKey || !tempApiKey.trim()}
+                className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 disabled:opacity-50 text-stone-200 text-xs font-semibold border border-stone-700 cursor-pointer transition-colors"
+              >
+                <Zap className={`w-3.5 h-3.5 text-amber-400 ${isVerifyingKey ? "animate-spin" : ""}`} />
+                <span>{isVerifyingKey ? "Testing Connection..." : "Test & Verify Connection"}</span>
+              </button>
+            </div>
+
+            {/* Verification Result Feedback */}
+            {keyVerifyResult && (
+              <div
+                className={`p-3.5 rounded-2xl border text-xs space-y-1.5 ${
+                  keyVerifyResult.valid
+                    ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-300"
+                    : "bg-rose-950/60 border-rose-500/40 text-rose-300"
+                }`}
+              >
+                <div className="flex items-center space-x-2 font-bold">
+                  {keyVerifyResult.valid ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-rose-400" />
+                  )}
+                  <span>
+                    {keyVerifyResult.valid
+                      ? "Connection Verified & Ready"
+                      : "Verification Failed"}
+                  </span>
+                </div>
+                {keyVerifyResult.valid && (
+                  <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] text-stone-300">
+                    <div>
+                      <span className="text-stone-400">Plan Tier:</span>{" "}
+                      <span className="text-amber-400 font-bold capitalize">
+                        {keyVerifyResult.tier || "Active"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-stone-400">Quota Used:</span>{" "}
+                      <span>
+                        {(keyVerifyResult.characterCount || 0).toLocaleString()} /{" "}
+                        {(keyVerifyResult.characterLimit || 10000).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {keyVerifyResult.message && !keyVerifyResult.valid && (
+                  <p className="text-stone-300 text-[11px]">{keyVerifyResult.message}</p>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-stone-800">
+              <button
+                onClick={() => {
+                  setShowApiKeyModal(false);
+                  setKeyVerifyResult(null);
+                }}
+                className="px-4 py-2 rounded-xl text-stone-400 hover:text-stone-200 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
@@ -663,11 +823,15 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                 onClick={() => {
                   setSettings((s) => ({ ...s, elevenLabsApiKey: tempApiKey }));
                   setShowApiKeyModal(false);
-                  showToast("ElevenLabs API Key saved!");
+                  showToast(
+                    tempApiKey
+                      ? "ElevenLabs API Key configured successfully!"
+                      : "ElevenLabs API Key removed."
+                  );
                 }}
-                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs shadow-lg"
+                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs shadow-lg cursor-pointer transition-colors"
               >
-                Save Key
+                Save Configuration
               </button>
             </div>
           </div>
@@ -1139,8 +1303,8 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                   </div>
                 </div>
 
-                {/* Audition Button */}
-                <div className="pt-2 border-t border-stone-800/80 flex items-center justify-between">
+                {/* Audition Button & Voice Engine Indicators */}
+                <div className="pt-2 border-t border-stone-800/80 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -1149,7 +1313,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                     }}
                     className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       isAuditioning === preset.id
-                        ? "bg-amber-500 text-stone-950 font-bold"
+                        ? "bg-amber-500 text-stone-950 font-bold shadow-lg shadow-amber-500/20"
                         : "bg-stone-800 hover:bg-stone-700 text-stone-300"
                     }`}
                   >
@@ -1161,9 +1325,11 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
                     <span>{isAuditioning === preset.id ? "Auditioning..." : "Audition Voice"}</span>
                   </button>
 
-                  <span className="text-[10px] font-mono text-stone-500">
-                    {preset.geminiVoice}
-                  </span>
+                  <div className="flex items-center space-x-1 text-[10px] font-mono text-stone-400">
+                    <span className="px-1.5 py-0.5 rounded bg-stone-950 text-amber-400/90 border border-stone-800">
+                      {preset.geminiVoice}
+                    </span>
+                  </div>
                 </div>
               </div>
             );

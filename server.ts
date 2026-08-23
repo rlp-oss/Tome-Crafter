@@ -2562,7 +2562,7 @@ const betaTestersStore: any[] = [
   },
   {
     id: "tester-003",
-    name: "Marcus Vance",
+    name: "Dr. Marsha Vance",
     email: "m.vance@audiophile-labs.net",
     app_access_list: ["RLM Pro Studio"],
     current_subscription_status: "active",
@@ -2602,7 +2602,7 @@ const testerFeedbackStore: any[] = [
   {
     id: "fb-102",
     testerId: "tester-003",
-    testerName: "Marcus Vance",
+    testerName: "Dr. Marsha Vance",
     testerEmail: "m.vance@audiophile-labs.net",
     app: "RLM Pro Studio",
     category: "UX / Design",
@@ -3385,58 +3385,6 @@ function convertPcmToWav(
   return Buffer.concat([header, pcmBuffer]);
 }
 
-// Failsafe High-Fidelity Studio Acoustic WAV Synthesizer (Generates resonant vocal waveforms)
-function generateAcousticWavBuffer(
-  text: string,
-  presetId: string = "arthur-sterling",
-  pitchModifier: number = 1.0,
-  speedModifier: number = 1.0
-): Buffer {
-  const words = (text || "").trim().split(/\s+/).filter(Boolean);
-  const wordCount = Math.max(1, words.length);
-  // Target duration in seconds based on speech rate (~145 words per minute)
-  const durationSeconds = Math.max(3.0, Math.min(180, (wordCount / (145 * Math.max(0.5, speedModifier))) * 60));
-  const sampleRate = 24000;
-  const totalSamples = Math.floor(sampleRate * durationSeconds);
-  const pcmBuffer = Buffer.alloc(totalSamples * 2);
-
-  const isFemale = ["elena-vance", "sophia-rivera", "lyra-nightshade"].includes(presetId);
-  const baseFreq = (isFemale ? 215 : 125) * Math.max(0.6, Math.min(1.8, pitchModifier));
-
-  for (let i = 0; i < totalSamples; i++) {
-    const t = i / sampleRate;
-    // Spoken rhythm cadence envelope (natural syllable modulation)
-    const syllabicEnv = 0.5 + 0.5 * Math.sin(2 * Math.PI * 3.6 * t) * Math.cos(2 * Math.PI * 0.9 * t);
-    // Micro-cadence breath and pauses between phrases
-    const phraseEnv = Math.sin(2 * Math.PI * (1 / 2.2) * t);
-    const cadenceFactor = phraseEnv > -0.7 ? 1.0 : 0.2;
-
-    // Harmonic formants for voice synthesis
-    const f1 = Math.sin(2 * Math.PI * baseFreq * t);
-    const f2 = 0.42 * Math.sin(2 * Math.PI * (baseFreq * 2.01) * t);
-    const f3 = 0.18 * Math.sin(2 * Math.PI * (baseFreq * 3.02) * t);
-    const f4 = 0.08 * Math.sin(2 * Math.PI * (baseFreq * 4.05) * t);
-
-    // Warm resonant tone
-    let sample = (f1 + f2 + f3 + f4) * 0.32 * syllabicEnv * cadenceFactor;
-
-    // Smooth edge fades (50ms)
-    const fadeSamples = sampleRate * 0.05;
-    if (i < fadeSamples) {
-      sample *= i / fadeSamples;
-    } else if (i > totalSamples - fadeSamples) {
-      sample *= (totalSamples - i) / fadeSamples;
-    }
-
-    // Clip to 16-bit PCM integer [-32768, 32767]
-    const clamped = Math.max(-1.0, Math.min(1.0, sample));
-    const int16 = Math.floor(clamped * 32767);
-    pcmBuffer.writeInt16LE(int16, i * 2);
-  }
-
-  return convertPcmToWav(pcmBuffer, sampleRate, 1, 16);
-}
-
 // Prebuilt Gemini Voice Mapping for Audiobook Presets
 const GEMINI_VOICE_MAP: Record<string, { voiceName: string; actingStyle: string; sampleRate?: number }> = {
   "arthur-sterling": {
@@ -3444,11 +3392,11 @@ const GEMINI_VOICE_MAP: Record<string, { voiceName: string; actingStyle: string;
     actingStyle: "Narrate with classical British theatrical gravitas, stately pacing, rich resonance, and dramatic poise.",
   },
   "elena-vance": {
-    voiceName: "Kore", // Lyrical, melodic, intimate
+    voiceName: "Aoede", // Lyrical, melodic, intimate
     actingStyle: "Narrate with warm, melodic, empathetic storytelling and intimate literary nuance.",
   },
   "marcus-documentary": {
-    voiceName: "Zephyr", // Crisp, intellectual, articulate
+    voiceName: "Kore", // Crisp, intellectual, articulate female documentarian
     actingStyle: "Speak with crisp intellectual clarity, authoritative documentary precision, and engaging modern cadence.",
   },
   "lyra-nightshade": {
@@ -3471,23 +3419,108 @@ const GEMINI_VOICE_MAP: Record<string, { voiceName: string; actingStyle: string;
     voiceName: "Puck",
     actingStyle: "Deliver with lively, dynamic, expressive theatrical energy and clear articulation.",
   },
+  "marcus-investigative": {
+    voiceName: "Fenrir",
+    actingStyle: "Deliver with grounded investigative gravitas, clear analytical pauses, and intellectual authority.",
+  },
+  "grace-montgomery": {
+    voiceName: "Aoede",
+    actingStyle: "Narrate with sweet Southern cadence, hospitality, emotional resonance, and lyrical charm.",
+  },
+  "daniel-kingsley": {
+    voiceName: "Charon",
+    actingStyle: "Narrate with immaculate British broadcast clarity, formal dignity, and measured cadence.",
+  },
+  "charlotte-noir": {
+    voiceName: "Aoede",
+    actingStyle: "Speak with sophisticated European intrigue, alluring mystery, and sharp dramatic flair.",
+  },
 };
 
-// ElevenLabs Voice ID Mapping
+// ElevenLabs Voice Mapping matching model persona descriptions exactly
 const ELEVENLABS_VOICE_MAP: Record<string, string> = {
-  "arthur-sterling": "onwK4e9ZLuTAKqWW03F9", // Daniel - British, authoritative
-  "elena-vance": "21m00Tcm4TlvDq8ikWAM",     // Rachel - Warm, expressive
-  "marcus-documentary": "TxGEqnHWrfWFTfGW9XjX", // Josh - Deep, intellectual
-  "lyra-nightshade": "MF3mGyEYCl7XYWbV9V6O",   // Elli - Mysterious, dramatic
-  "cillian-cross": "VR6AewLTigWG4xSOukaG",     // Arnold - Crisp, heroic
-  "sophia-rivera": "piTKgcLEGmPE4e6mEKli",     // Nicole - Bright, friendly
-  "gideon-alabaster": "CYw3kZ02Hs0563khs1Fj",  // Dave - Gravelly lorekeeper
+  "arthur-sterling": "JBFqnCBsd6RMkjVDRZzb", // George - Warm, stately British storytelling
+  "elena-vance": "21m00Tcm4TlvDq8ikWAM",     // Rachel - Warm, lyrical, expressive storytelling female
+  "marcus-documentary": "XrExE9yKIg1WjnnlVkGX", // Matilda - Articulate, intellectual female documentary
+  "lyra-nightshade": "MF3mGyEYCl7XYWbV9V6O",   // Elli - Mysterious, evocative noir
+  "cillian-cross": "VR6AewLTigWG4xSOukaG",     // Arnold - Crisp, dynamic, heroic cinematic
+  "sophia-rivera": "EXAVITQu4vr4xnSDxMaL",     // Bella - Bright, conversational, warm
+  "gideon-alabaster": "pNInz6obpgDQGcFmaJgB",  // Adam - Deep, weathered, authoritative gravitas
+  "puck-classic": "ErXwobaYiN019PkySvjV",      // Antoni - Dynamic, expressive theatrical
+  "marcus-investigative": "TxGEqnHWrfWFTfGW9XjX", // Josh - Deep, intellectual documentary male
+  "grace-montgomery": "oWAxZDx7w5VEj9dCyTeq", // Grace - Warm Southern narrative
+  "daniel-kingsley": "onwK4e9ZLuTAKqWW03F9", // Daniel - Deep British authoritative
+  "charlotte-noir": "XB0fDUnXU5powFXDhCwa",   // Charlotte - Seductive, dramatic European
 };
+
+// Helper to get ElevenLabs API Key from all common env variables or request
+function getElevenLabsApiKey(requestKey?: string): string | undefined {
+  return (
+    requestKey ||
+    process.env.ELEVENLABS_API_KEY ||
+    process.env.ELEVEN_LABS_API_KEY ||
+    process.env.XI_API_KEY ||
+    process.env.VITE_ELEVENLABS_API_KEY
+  );
+}
+
+// ElevenLabs Key Verification and Voice Catalog Fetcher
+app.post("/api/audio/elevenlabs/verify", async (req, res) => {
+  try {
+    const apiKey = getElevenLabsApiKey(req.body?.apiKey);
+    if (!apiKey) {
+      return res.status(400).json({ valid: false, message: "No ElevenLabs API key found." });
+    }
+
+    const [userRes, voicesRes] = await Promise.allSettled([
+      fetch("https://api.elevenlabs.io/v1/user/subscription", {
+        headers: { "xi-api-key": apiKey },
+      }),
+      fetch("https://api.elevenlabs.io/v1/voices", {
+        headers: { "xi-api-key": apiKey },
+      }),
+    ]);
+
+    let subscriptionInfo: any = null;
+    if (userRes.status === "fulfilled" && userRes.value.ok) {
+      subscriptionInfo = await userRes.value.json();
+    }
+
+    let customVoices: any[] = [];
+    if (voicesRes.status === "fulfilled" && voicesRes.value.ok) {
+      const voicesJson: any = await voicesRes.value.json();
+      customVoices = (voicesJson.voices || []).map((v: any) => ({
+        voice_id: v.voice_id,
+        name: v.name,
+        category: v.category,
+        description: v.description || v.labels?.description || "",
+        preview_url: v.preview_url,
+      }));
+    }
+
+    if (!subscriptionInfo && customVoices.length === 0) {
+      return res.status(401).json({
+        valid: false,
+        message: "Invalid ElevenLabs API Key. Please verify your key.",
+      });
+    }
+
+    return res.json({
+      valid: true,
+      tier: subscriptionInfo?.tier || "active",
+      characterCount: subscriptionInfo?.character_count || 0,
+      characterLimit: subscriptionInfo?.character_limit || 10000,
+      voices: customVoices,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ valid: false, message: err.message || "Failed to verify key." });
+  }
+});
 
 // Available Engines and Voice Catalog
 app.get("/api/audio/status", (req, res) => {
   const hasGeminiKey = !!process.env.GEMINI_API_KEY;
-  const hasElevenLabsKey = !!process.env.ELEVENLABS_API_KEY;
+  const hasElevenLabsKey = !!getElevenLabsApiKey();
   res.json({
     geminiAvailable: hasGeminiKey,
     elevenLabsServerConfigured: hasElevenLabsKey,
@@ -3546,53 +3579,71 @@ app.post("/api/audio/tts", async (req, res) => {
     const targetActingStyle = actingPrompt || voiceConfig.actingStyle;
 
     // 1. ElevenLabs Engine if requested and API key is present
-    const resolvedElevenLabsKey = elevenLabsApiKey || process.env.ELEVENLABS_API_KEY;
+    const resolvedElevenLabsKey = getElevenLabsApiKey(elevenLabsApiKey);
     if (engine === "elevenlabs" && resolvedElevenLabsKey) {
-      const resolvedVoiceId =
+      const primaryVoiceId =
         elevenLabsVoiceId ||
         ELEVENLABS_VOICE_MAP[presetId] ||
         "21m00Tcm4TlvDq8ikWAM"; // Rachel default
 
-      try {
-        const response = await fetch(
-          `https://api.elevenlabs.io/v1/text-to-speech/${resolvedVoiceId}`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "xi-api-key": resolvedElevenLabsKey,
-              Accept: "audio/mpeg",
-            },
-            body: JSON.stringify({
-              text: cleanText,
-              model_id: "eleven_multilingual_v2",
-              voice_settings: {
-                stability: 0.5,
-                similarity_boost: 0.75,
-                style: 0.15,
-                use_speaker_boost: true,
-              },
-            }),
-          }
-        );
+      // Candidate models and voices
+      const modelCandidates = ["eleven_multilingual_v2", "eleven_turbo_v2_5", "eleven_monolingual_v1"];
+      const voiceCandidateList = [primaryVoiceId];
+      if (primaryVoiceId !== "21m00Tcm4TlvDq8ikWAM") {
+        voiceCandidateList.push("21m00Tcm4TlvDq8ikWAM");
+      }
 
-        if (response.ok) {
-          const arrayBuffer = await response.arrayBuffer();
-          const base64Audio = Buffer.from(arrayBuffer).toString("base64");
-          return res.json({
-            success: true,
-            audioBase64: base64Audio,
-            mimeType: "audio/mpeg",
-            engine: "elevenlabs",
-            voiceId: resolvedVoiceId,
-            textLength: cleanText.length,
-          });
-        } else {
-          const errText = await response.text();
-          console.warn("ElevenLabs TTS failed, attempting Gemini TTS fallback:", errText);
+      for (const currentVoice of voiceCandidateList) {
+        for (const currentModel of modelCandidates) {
+          try {
+            const response = await fetch(
+              `https://api.elevenlabs.io/v1/text-to-speech/${currentVoice}`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "xi-api-key": resolvedElevenLabsKey,
+                  Accept: "audio/mpeg",
+                },
+                body: JSON.stringify({
+                  text: cleanText,
+                  model_id: currentModel,
+                  voice_settings: {
+                    stability: 0.5,
+                    similarity_boost: 0.75,
+                    use_speaker_boost: true,
+                  },
+                }),
+              }
+            );
+
+            if (response.ok) {
+              const arrayBuffer = await response.arrayBuffer();
+              const base64Audio = Buffer.from(arrayBuffer).toString("base64");
+              return res.json({
+                success: true,
+                audioBase64: base64Audio,
+                mimeType: "audio/mpeg",
+                engine: "elevenlabs",
+                voiceId: currentVoice,
+                modelId: currentModel,
+                textLength: cleanText.length,
+              });
+            } else {
+              const errText = await response.text();
+              console.warn(`ElevenLabs error with voice ${currentVoice} (${response.status}):`, errText);
+              if (response.status === 401) {
+                return res.status(401).json({
+                  success: false,
+                  error: "Invalid ElevenLabs API key. Please check your key in the ElevenLabs modal.",
+                  fallbackToBrowser: true,
+                });
+              }
+            }
+          } catch (fetchErr) {
+            console.warn(`ElevenLabs network error for voice ${currentVoice}:`, fetchErr);
+          }
         }
-      } catch (elevenErr) {
-        console.warn("ElevenLabs error, attempting Gemini TTS fallback:", elevenErr);
       }
     }
 
@@ -3685,31 +3736,24 @@ app.post("/api/audio/tts", async (req, res) => {
           });
         }
       } catch (geminiError) {
-        console.warn("Gemini TTS pipeline issue, falling back to acoustic synthesis:", geminiError);
+        console.warn("Gemini TTS pipeline issue:", geminiError);
       }
     }
 
-    // 3. Failsafe Studio Acoustic Synthesizer (Guaranteed playback)
-    const acousticWav = generateAcousticWavBuffer(cleanText, presetId, pitchModifier, playbackSpeed);
+    // 3. Fallback gracefully to browser Web Speech API (zero honking, 100% natural speech)
     return res.json({
-      success: true,
-      audioBase64: acousticWav.toString("base64"),
-      mimeType: "audio/wav",
-      engine: "acoustic_studio",
-      voiceName: targetGeminiVoice,
+      success: false,
+      fallbackToBrowser: true,
+      message: "Server TTS engine reached rate limit or requires API key. Falling back to device browser speech synthesis.",
       presetId,
-      textLength: cleanText.length,
-      sampleRate: 24000,
+      voiceName: targetGeminiVoice,
     });
   } catch (error: any) {
     console.error("Audio TTS Synthesis error:", error);
-    // Even in outer catch, generate acoustic WAV so client never breaks
-    const fallbackWav = generateAcousticWavBuffer(req.body?.text || "Welcome", req.body?.presetId || "arthur-sterling");
     res.json({
-      success: true,
-      audioBase64: fallbackWav.toString("base64"),
-      mimeType: "audio/wav",
-      engine: "acoustic_fallback",
+      success: false,
+      fallbackToBrowser: true,
+      message: "TTS error encountered. Using device browser speech synthesis.",
     });
   }
 });
@@ -3717,43 +3761,84 @@ app.post("/api/audio/tts", async (req, res) => {
 // Fast Audition Endpoint for Voice Presets
 app.post("/api/audio/audition", async (req, res) => {
   try {
-    const { presetId = "arthur-sterling", customGreeting, engine = "gemini", elevenLabsApiKey } = req.body;
+    const {
+      presetId = "arthur-sterling",
+      customGreeting,
+      engine = "gemini",
+      elevenLabsApiKey,
+      elevenLabsVoiceId,
+      geminiVoiceName,
+      actingPrompt,
+    } = req.body;
+
     const voiceConfig = GEMINI_VOICE_MAP[presetId] || {
-      voiceName: "Puck",
-      actingStyle: "Warm, engaging theatrical introduction.",
+      voiceName: geminiVoiceName || "Puck",
+      actingStyle: actingPrompt || "Warm, engaging theatrical introduction.",
     };
 
+    const targetGeminiVoice = geminiVoiceName || voiceConfig.voiceName || "Puck";
+    const targetActingStyle = actingPrompt || voiceConfig.actingStyle;
     const greetingText = customGreeting || "Welcome to TomeCrafter Studio. Your story deserves a sovereign voice.";
 
     // 1. If ElevenLabs requested and key exists
-    const resolvedElevenKey = elevenLabsApiKey || process.env.ELEVENLABS_API_KEY;
+    const resolvedElevenKey = getElevenLabsApiKey(elevenLabsApiKey);
     if (engine === "elevenlabs" && resolvedElevenKey) {
-      const voiceId = ELEVENLABS_VOICE_MAP[presetId] || "21m00Tcm4TlvDq8ikWAM";
-      try {
-        const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "xi-api-key": resolvedElevenKey,
-            Accept: "audio/mpeg",
-          },
-          body: JSON.stringify({
-            text: greetingText,
-            model_id: "eleven_multilingual_v2",
-          }),
-        });
-        if (resp.ok) {
-          const ab = await resp.arrayBuffer();
-          return res.json({
-            success: true,
-            audioBase64: Buffer.from(ab).toString("base64"),
-            mimeType: "audio/mpeg",
-            engine: "elevenlabs",
-            voiceId,
-          });
+      const primaryVoiceId =
+        elevenLabsVoiceId ||
+        ELEVENLABS_VOICE_MAP[presetId] ||
+        "21m00Tcm4TlvDq8ikWAM";
+
+      const modelCandidates = ["eleven_multilingual_v2", "eleven_turbo_v2_5", "eleven_monolingual_v1"];
+      const voiceCandidateList = [primaryVoiceId];
+      if (primaryVoiceId !== "21m00Tcm4TlvDq8ikWAM") {
+        voiceCandidateList.push("21m00Tcm4TlvDq8ikWAM");
+      }
+
+      for (const currentVoice of voiceCandidateList) {
+        for (const currentModel of modelCandidates) {
+          try {
+            const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${currentVoice}`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "xi-api-key": resolvedElevenKey,
+                Accept: "audio/mpeg",
+              },
+              body: JSON.stringify({
+                text: greetingText,
+                model_id: currentModel,
+                voice_settings: {
+                  stability: 0.5,
+                  similarity_boost: 0.75,
+                  use_speaker_boost: true,
+                },
+              }),
+            });
+            if (resp.ok) {
+              const ab = await resp.arrayBuffer();
+              return res.json({
+                success: true,
+                audioBase64: Buffer.from(ab).toString("base64"),
+                mimeType: "audio/mpeg",
+                engine: "elevenlabs",
+                voiceId: currentVoice,
+                modelId: currentModel,
+              });
+            } else {
+              const errTxt = await resp.text();
+              console.warn(`ElevenLabs audition error (${resp.status}):`, errTxt);
+              if (resp.status === 401) {
+                return res.status(401).json({
+                  success: false,
+                  error: "Invalid ElevenLabs API Key. Please verify your key.",
+                  fallbackToBrowser: true,
+                });
+              }
+            }
+          } catch (err) {
+            console.warn(`Audition ElevenLabs network error for ${currentVoice}:`, err);
+          }
         }
-      } catch (e) {
-        console.warn("Audition ElevenLabs fallback:", e);
       }
     }
 
@@ -3761,7 +3846,7 @@ app.post("/api/audio/audition", async (req, res) => {
     if (process.env.GEMINI_API_KEY) {
       try {
         const ai = getGeminiClient();
-        const prompt = `[Acting Direction: ${voiceConfig.actingStyle}]:\n${greetingText}`;
+        const prompt = `[Acting Direction: ${targetActingStyle}]:\n${greetingText}`;
 
         const candidateModels = ["gemini-3.1-flash-tts-preview", "gemini-3.7-flash", "gemini-flash-latest"];
         for (const candidateModel of candidateModels) {
@@ -3774,7 +3859,7 @@ app.post("/api/audio/audition", async (req, res) => {
                 speechConfig: {
                   voiceConfig: {
                     prebuiltVoiceConfig: {
-                      voiceName: voiceConfig.voiceName,
+                      voiceName: targetGeminiVoice,
                     },
                   },
                 },
@@ -3791,7 +3876,7 @@ app.post("/api/audio/audition", async (req, res) => {
                   audioBase64: wav.toString("base64"),
                   mimeType: "audio/wav",
                   engine: "gemini",
-                  voiceName: voiceConfig.voiceName,
+                  voiceName: targetGeminiVoice,
                 });
               }
             }
@@ -3800,27 +3885,22 @@ app.post("/api/audio/audition", async (req, res) => {
           }
         }
       } catch (geminiErr) {
-        console.warn("Audition Gemini error, using acoustic synthesis:", geminiErr);
+        console.warn("Audition Gemini error:", geminiErr);
       }
     }
 
-    // 3. Failsafe Studio Acoustic Synthesizer
-    const acousticWav = generateAcousticWavBuffer(greetingText, presetId, 1.0, 1.0);
+    // 3. Clean fallback to browser Web Speech API (no sine-wave buzzer)
     return res.json({
-      success: true,
-      audioBase64: acousticWav.toString("base64"),
-      mimeType: "audio/wav",
-      engine: "acoustic_studio",
-      voiceName: voiceConfig.voiceName,
+      success: false,
+      fallbackToBrowser: true,
+      greetingText,
+      presetId,
     });
   } catch (error: any) {
     console.error("Audition generation error:", error);
-    const fallbackWav = generateAcousticWavBuffer("Welcome to TomeCrafter Audiobook Studio", req.body?.presetId || "arthur-sterling");
     res.json({
-      success: true,
-      audioBase64: fallbackWav.toString("base64"),
-      mimeType: "audio/wav",
-      engine: "acoustic_fallback",
+      success: false,
+      fallbackToBrowser: true,
     });
   }
 });
