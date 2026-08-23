@@ -3756,39 +3756,41 @@ app.post("/api/audio/tts", async (req, res) => {
           const chunkPrompt = `[Acting Direction: ${targetActingStyle}]:\n${chunk}`;
           let inlineDataFound: { data: string; mimeType?: string } | null = null;
 
-          const candidateModels = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash"];
-          for (const candidateModel of candidateModels) {
-            try {
-              const ttsResponse = await ai.models.generateContent({
-                model: candidateModel,
-                contents: [{ parts: [{ text: chunkPrompt }] }],
-                config: {
-                  responseModalities: [Modality.AUDIO],
-                  speechConfig: {
-                    voiceConfig: {
-                      prebuiltVoiceConfig: {
-                        voiceName: targetGeminiVoice,
-                      },
+          try {
+            const ttsResponse = await ai.models.generateContent({
+              model: "gemini-3.1-flash-tts-preview",
+              contents: [{ parts: [{ text: chunkPrompt }] }],
+              config: {
+                responseModalities: [Modality.AUDIO],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: targetGeminiVoice,
                     },
                   },
                 },
-              });
+              },
+            });
 
-              const parts = ttsResponse.candidates?.[0]?.content?.parts || [];
-              for (const part of parts) {
-                if (part.inlineData && part.inlineData.data) {
-                  inlineDataFound = {
-                    data: part.inlineData.data,
-                    mimeType: part.inlineData.mimeType,
-                  };
-                  break;
-                }
+            const parts = ttsResponse.candidates?.[0]?.content?.parts || [];
+            for (const part of parts) {
+              if (part.inlineData && part.inlineData.data) {
+                inlineDataFound = {
+                  data: part.inlineData.data,
+                  mimeType: part.inlineData.mimeType,
+                };
+                break;
               }
-
-              if (inlineDataFound) break;
-            } catch (modelErr) {
-              console.warn(`TTS attempt with ${candidateModel} failed:`, modelErr);
             }
+          } catch (modelErr: any) {
+            const errMsg = String(modelErr?.message || modelErr);
+            if (errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") || errMsg.includes("Quota exceeded")) {
+              console.log("[Gemini TTS Notice] gemini-3.1-flash-tts-preview daily preview quota reached. Falling back cleanly to device speech.");
+            } else {
+              console.warn("[Gemini TTS Notice] Audio generation unavailable:", errMsg);
+            }
+            allChunksSucceeded = false;
+            break;
           }
 
           if (inlineDataFound && inlineDataFound.data) {
@@ -3815,8 +3817,8 @@ app.post("/api/audio/tts", async (req, res) => {
             sampleRate: 24000,
           });
         }
-      } catch (geminiError) {
-        console.warn("Gemini TTS pipeline issue:", geminiError);
+      } catch (geminiError: any) {
+        console.log("[Gemini TTS Notice] Falling back to device browser speech synthesis.");
       }
     }
 
@@ -3949,44 +3951,46 @@ app.post("/api/audio/audition", async (req, res) => {
         const ai = getGeminiClient();
         const prompt = `[Acting Direction: ${targetActingStyle}]:\n${greetingText}`;
 
-        const candidateModels = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash"];
-        for (const candidateModel of candidateModels) {
-          try {
-            const response = await ai.models.generateContent({
-              model: candidateModel,
-              contents: [{ parts: [{ text: prompt }] }],
-              config: {
-                responseModalities: [Modality.AUDIO],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: {
-                      voiceName: targetGeminiVoice,
-                    },
+        try {
+          const response = await ai.models.generateContent({
+            model: "gemini-3.1-flash-tts-preview",
+            contents: [{ parts: [{ text: prompt }] }],
+            config: {
+              responseModalities: [Modality.AUDIO],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: targetGeminiVoice,
                   },
                 },
               },
-            });
+            },
+          });
 
-            const parts = response.candidates?.[0]?.content?.parts || [];
-            for (const part of parts) {
-              if (part.inlineData && part.inlineData.data) {
-                const pcm = Buffer.from(part.inlineData.data, "base64");
-                const wav = convertPcmToWav(pcm, 24000, 1, 16);
-                return res.json({
-                  success: true,
-                  audioBase64: wav.toString("base64"),
-                  mimeType: "audio/wav",
-                  engine: "gemini",
-                  voiceName: targetGeminiVoice,
-                });
-              }
+          const parts = response.candidates?.[0]?.content?.parts || [];
+          for (const part of parts) {
+            if (part.inlineData && part.inlineData.data) {
+              const pcm = Buffer.from(part.inlineData.data, "base64");
+              const wav = convertPcmToWav(pcm, 24000, 1, 16);
+              return res.json({
+                success: true,
+                audioBase64: wav.toString("base64"),
+                mimeType: "audio/wav",
+                engine: "gemini",
+                voiceName: targetGeminiVoice,
+              });
             }
-          } catch (modelErr) {
-            console.warn(`Audition attempt on ${candidateModel} failed:`, modelErr);
+          }
+        } catch (modelErr: any) {
+          const errMsg = String(modelErr?.message || modelErr);
+          if (errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") || errMsg.includes("Quota exceeded")) {
+            console.log("[Gemini Audition Notice] gemini-3.1-flash-tts-preview preview quota reached. Falling back to device speech.");
+          } else {
+            console.warn("[Gemini Audition Notice] Audio generation unavailable:", errMsg);
           }
         }
-      } catch (geminiErr) {
-        console.warn("Audition Gemini error:", geminiErr);
+      } catch (geminiErr: any) {
+        console.log("[Gemini Audition Notice] Falling back to device browser speech synthesis.");
       }
     }
 
