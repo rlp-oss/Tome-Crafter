@@ -296,43 +296,32 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     if (!currentTrack) return;
 
     // 1. If we have a native audio element playing
-    if (audioPlayerRef.current && !audioPlayerRef.current.paused) {
+    if (audioPlayerRef.current && isPlaying) {
       audioPlayerRef.current.pause();
       setIsPlaying(false);
       return;
     }
 
     if (audioPlayerRef.current && audioPlayerRef.current.paused && audioPlayerRef.current.src) {
-      audioPlayerRef.current.play();
-      setIsPlaying(true);
+      audioPlayerRef.current.play().then(() => setIsPlaying(true)).catch((e) => console.warn("Play error:", e));
       return;
     }
 
     // 2. If browser speech synthesis is currently speaking
     if (typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.speaking) {
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-        setIsPlaying(true);
-      } else {
-        window.speechSynthesis.pause();
-        setIsPlaying(false);
-      }
+      window.speechSynthesis.cancel();
+      setIsPlaying(false);
       return;
     }
 
-    // 3. If track has audio URL, play it
-    if (currentTrack.audioUrl) {
-      playTrackAudio(currentTrack.audioUrl, activeTrackIndex);
-      return;
-    }
-
-    // 4. Otherwise start playback via synthesis or speech
+    // 3. Otherwise start playback cleanly
     startPlayingTrack(activeTrackIndex);
   };
 
   const playTrackAudio = (url: string, index: number) => {
     if (audioPlayerRef.current) {
       audioPlayerRef.current.pause();
+      audioPlayerRef.current = null;
     }
     if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
@@ -356,95 +345,29 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
       if (index + 1 < tracks.length) {
         setTimeout(() => {
           startPlayingTrack(index + 1);
-        }, 1200);
+        }, 1000);
       }
     };
 
     audio.onerror = () => {
       setIsPlaying(false);
-      showToast("Audio playback error. Switching to device speech narration...");
-      startPlayingTrack(index);
+      showToast("Audio playback issue. Falling back to device speech narrator...");
+      playDeviceSpeechForTrack(index);
     };
 
-    audio.play();
-    setIsPlaying(true);
-    setActiveTrackIndex(index);
+    audio.play().then(() => {
+      setIsPlaying(true);
+      setActiveTrackIndex(index);
+    }).catch((e) => {
+      console.warn("Audio element play error:", e);
+      playDeviceSpeechForTrack(index);
+    });
   };
 
-  const startPlayingTrack = async (index: number) => {
+  const playDeviceSpeechForTrack = (index: number) => {
     const track = tracks[index];
     if (!track) return;
 
-    if (audioPlayerRef.current) {
-      audioPlayerRef.current.pause();
-      audioPlayerRef.current = null;
-    }
-    if (typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-
-    setActiveTrackIndex(index);
-    setCurrentTime(0);
-
-    // If audio is already synthesized, play the audio file directly
-    if (track.audioUrl) {
-      playTrackAudio(track.audioUrl, index);
-      return;
-    }
-
-    // If not synthesized yet, auto-synthesize with Gemini / ElevenLabs if requested
-    if (settings.voiceEngine !== "browser") {
-      showToast(`Synthesizing Chapter ${track.chapterNumber} with ${selectedVoicePreset.name}...`);
-      try {
-        setTracks((prev) =>
-          prev.map((t, idx) => (idx === index ? { ...t, status: "synthesizing" } : t))
-        );
-
-        const synth = await generateSyntheticAudioTrack(
-          track.narrationScript,
-          selectedVoicePreset,
-          settings
-        );
-
-        if (synth.url) {
-          setTracks((prev) =>
-            prev.map((t, idx) =>
-              idx === index
-                ? {
-                    ...t,
-                    status: "ready",
-                    audioBlob: synth.blob,
-                    audioUrl: synth.url,
-                    actualDurationSeconds: synth.durationSeconds,
-                    generatedAt: new Date().toISOString(),
-                    fileSizeBytes: synth.blob?.size,
-                  }
-                : t
-            )
-          );
-
-          playTrackAudio(synth.url, index);
-          return;
-        } else {
-          // Cloud TTS was rate-limited or unavailable; mark ready for high-fidelity device speech
-          setTracks((prev) =>
-            prev.map((t, idx) =>
-              idx === index
-                ? {
-                    ...t,
-                    status: "ready",
-                    actualDurationSeconds: synth.durationSeconds,
-                  }
-                : t
-            )
-          );
-        }
-      } catch (err: any) {
-        console.warn("Auto-synth error, falling back to speech synthesis:", err);
-      }
-    }
-
-    // Fallback & Device Speech: High-fidelity natural browser speech synthesis (100% genuine voice, zero honking)
     if (!window.speechSynthesis) {
       showToast("Speech synthesis is not supported on this browser.");
       return;
@@ -479,9 +402,6 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
     utterance.onstart = () => {
       setIsPlaying(true);
-      setTracks((prev) =>
-        prev.map((t, idx) => (idx === index ? { ...t, status: "ready" } : t))
-      );
     };
 
     utterance.onend = () => {
@@ -492,19 +412,45 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
       if (index + 1 < tracks.length) {
         setTimeout(() => {
           startPlayingTrack(index + 1);
-        }, 1200);
+        }, 1000);
       }
     };
 
     utterance.onerror = (e) => {
       clearInterval(interval);
       setIsPlaying(false);
-      console.warn("Speech playback finished/interrupted:", e);
+      console.warn("Device speech playback stopped/interrupted:", e);
     };
 
     activeUtteranceRef.current = utterance;
     window.speechSynthesis.speak(utterance);
     setIsPlaying(true);
+    setActiveTrackIndex(index);
+  };
+
+  const startPlayingTrack = (index: number) => {
+    const track = tracks[index];
+    if (!track) return;
+
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.pause();
+      audioPlayerRef.current = null;
+    }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+
+    setActiveTrackIndex(index);
+    setCurrentTime(0);
+
+    // If audio is already synthesized and has a generated URL, play the audio directly
+    if (track.audioUrl) {
+      playTrackAudio(track.audioUrl, index);
+      return;
+    }
+
+    // Otherwise, play immediately with high-fidelity device browser speech synthesis (no network delay or loop)
+    playDeviceSpeechForTrack(index);
   };
 
   // Audition Voice Preset with High-Fidelity AI (Gemini Neural TTS / ElevenLabs)
@@ -549,33 +495,41 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     );
 
     try {
+      showToast(`Mastering Chapter ${track.chapterNumber} with ${selectedVoicePreset.name}...`);
       const synth = await generateSyntheticAudioTrack(
         track.narrationScript,
         selectedVoicePreset,
         settings
       );
 
-      setTracks((prev) =>
-        prev.map((t, idx) =>
-          idx === index
-            ? {
-                ...t,
-                status: "ready",
-                audioBlob: synth.blob,
-                audioUrl: synth.url,
-                actualDurationSeconds: synth.durationSeconds,
-                generatedAt: new Date().toISOString(),
-                fileSizeBytes: synth.blob?.size,
-              }
-            : t
-        )
-      );
-      showToast(`Chapter ${track.chapterNumber} ready with ${selectedVoicePreset.name}!`);
+      if (synth.url) {
+        setTracks((prev) =>
+          prev.map((t, idx) =>
+            idx === index
+              ? {
+                  ...t,
+                  status: "ready",
+                  audioBlob: synth.blob,
+                  audioUrl: synth.url,
+                  actualDurationSeconds: synth.durationSeconds,
+                  generatedAt: new Date().toISOString(),
+                  fileSizeBytes: synth.blob?.size,
+                }
+              : t
+          )
+        );
+        showToast(`✓ Chapter ${track.chapterNumber} audio mastered!`);
+      } else {
+        setTracks((prev) =>
+          prev.map((t, idx) => (idx === index ? { ...t, status: "idle" } : t))
+        );
+        showToast(`Chapter ${track.chapterNumber} ready for device speech narration.`);
+      }
     } catch (err: any) {
       setTracks((prev) =>
         prev.map((t, idx) => (idx === index ? { ...t, status: "error" } : t))
       );
-      showToast(`Failed to synthesize Chapter ${track.chapterNumber}: ${err.message}`);
+      showToast(`Synthesis notice: ${err.message}`);
     }
   };
 
@@ -584,6 +538,7 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
     setIsBatchGenerating(true);
     setBatchProgress(0);
 
+    let masteredCount = 0;
     try {
       const updatedTracks = [...tracks];
 
@@ -607,23 +562,35 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
           }
         );
 
-        updatedTracks[i] = {
-          ...track,
-          status: "ready",
-          audioBlob: synth.blob,
-          audioUrl: synth.url,
-          actualDurationSeconds: synth.durationSeconds,
-          generatedAt: new Date().toISOString(),
-          fileSizeBytes: synth.blob?.size,
-        };
+        if (synth.url) {
+          masteredCount++;
+          updatedTracks[i] = {
+            ...track,
+            status: "ready",
+            audioBlob: synth.blob,
+            audioUrl: synth.url,
+            actualDurationSeconds: synth.durationSeconds,
+            generatedAt: new Date().toISOString(),
+            fileSizeBytes: synth.blob?.size,
+          };
+        } else {
+          updatedTracks[i] = {
+            ...track,
+            status: "idle",
+          };
+        }
 
         setTracks([...updatedTracks]);
         setBatchProgress(Math.round(((i + 1) / updatedTracks.length) * 100));
       }
 
-      showToast(`All ${tracks.length} chapters prepared for narration with ${selectedVoicePreset.name}!`);
+      if (masteredCount > 0) {
+        showToast(`Mastered ${masteredCount} of ${tracks.length} chapter files with ${selectedVoicePreset.name}!`);
+      } else {
+        showToast(`All ${tracks.length} chapters prepared for instant narration.`);
+      }
     } catch (err: any) {
-      showToast(`Batch preparation error: ${err.message}`);
+      showToast(`Batch preparation notice: ${err.message}`);
     } finally {
       setIsBatchGenerating(false);
       setBatchStatusText("");

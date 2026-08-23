@@ -37,12 +37,12 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     color: "from-amber-600 to-yellow-800",
     pitch: 0.88,
     rate: 0.94,
-    preferredVoiceKeywords: ["en-GB", "George", "Daniel", "Oliver", "Male", "British", "English (United Kingdom)"],
+    preferredVoiceKeywords: ["en-GB", "Adam", "Daniel", "Oliver", "Male", "British", "English (United Kingdom)"],
     introGreeting: "Welcome. This is Sir Arthur Sterling, bringing your grand narrative to life with classical British resonance.",
     geminiVoice: "Charon",
-    elevenLabsVoiceId: "JBFqnCBsd6RMkjVDRZzb", // George
+    elevenLabsVoiceId: "pNInz6obpgDQGcFmaJgB", // Adam (Premade)
     actingDirection: "Narrate with classical British theatrical gravitas, stately pacing, rich resonance, and dramatic poise.",
-    badge: "George (British) • Charon",
+    badge: "Adam (Premade) • Charon",
   },
   {
     id: "elena-vance",
@@ -60,9 +60,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     preferredVoiceKeywords: ["en-US", "Rachel", "Samantha", "Victoria", "Female", "Serena", "Google US English"],
     introGreeting: "Hello. I am Elena Vance. Let us explore the quiet emotional depths and vibrant moments of your story.",
     geminiVoice: "Aoede",
-    elevenLabsVoiceId: "21m00Tcm4TlvDq8ikWAM", // Rachel
+    elevenLabsVoiceId: "21m00Tcm4TlvDq8ikWAM", // Rachel (Premade)
     actingDirection: "Narrate with warm, melodic, empathetic storytelling and intimate literary nuance.",
-    badge: "Rachel (Calm) • Aoede",
+    badge: "Rachel (Premade) • Aoede",
   },
   {
     id: "marcus-documentary",
@@ -77,12 +77,12 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     color: "from-cyan-600 to-blue-800",
     pitch: 1.05,
     rate: 1.0,
-    preferredVoiceKeywords: ["en-US", "Matilda", "Samantha", "Victoria", "Ava", "Female", "Google US English Female"],
+    preferredVoiceKeywords: ["en-US", "Domi", "Samantha", "Victoria", "Ava", "Female", "Google US English Female"],
     introGreeting: "Greetings. Dr. Marsha Vance here, articulating rigorous analysis and visionary frameworks with crystal clarity.",
     geminiVoice: "Kore",
-    elevenLabsVoiceId: "XrExE9yKIg1WjnnlVkGX", // Matilda
+    elevenLabsVoiceId: "AZnzlk1XvdvUeBnXmlld", // Domi (Premade)
     actingDirection: "Speak with crisp intellectual clarity, authoritative documentary precision, and engaging modern cadence.",
-    badge: "Matilda (Informative) • Kore",
+    badge: "Domi (Premade) • Kore",
   },
   {
     id: "lyra-nightshade",
@@ -100,9 +100,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     preferredVoiceKeywords: ["en-GB", "Elli", "Moira", "Fiona", "Hazel", "Female", "Google UK English Female"],
     introGreeting: "Shadows gather where words tread. I am Lyra Nightshade, voice for the veiled and mysterious.",
     geminiVoice: "Aoede",
-    elevenLabsVoiceId: "MF3mGyEYCl7XYWbV9V6O", // Elli
+    elevenLabsVoiceId: "MF3mGyEYCl7XYWbV9V6O", // Elli (Premade)
     actingDirection: "Narrate in a velvety, smoky, haunting cadence with gripping dark suspense and noir atmosphere.",
-    badge: "Elli (Evocative) • Aoede",
+    badge: "Elli (Premade) • Aoede",
   },
   {
     id: "cillian-cross",
@@ -120,9 +120,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     preferredVoiceKeywords: ["en-US", "Arnold", "Tom", "Male", "Microsoft David", "Google US English"],
     introGreeting: "Ready for launch. Cillian Cross on the comms, delivering raw intensity and cinematic velocity.",
     geminiVoice: "Fenrir",
-    elevenLabsVoiceId: "VR6AewLTigWG4xSOukaG", // Arnold
+    elevenLabsVoiceId: "VR6AewLTigWG4xSOukaG", // Arnold (Premade)
     actingDirection: "Deliver with intense cinematic adrenaline, gritty confidence, and punchy modern pacing.",
-    badge: "Arnold (Heroic) • Fenrir",
+    badge: "Arnold (Premade) • Fenrir",
   },
   {
     id: "sophia-rivera",
@@ -140,9 +140,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     preferredVoiceKeywords: ["en-US", "Bella", "Zira", "Tessa", "Google US English Female", "Female"],
     introGreeting: "Hi there! I am Sophia Rivera. Excited to bring your characters and ideas to life with warmth and heart!",
     geminiVoice: "Kore",
-    elevenLabsVoiceId: "EXAVITQu4vr4xnSDxMaL", // Bella
+    elevenLabsVoiceId: "EXAVITQu4vr4xnSDxMaL", // Bella (Premade)
     actingDirection: "Speak with vibrant warmth, upbeat conversational energy, and uplifting inspiration.",
-    badge: "Bella (Warm) • Kore",
+    badge: "Bella (Premade) • Kore",
   },
   {
     id: "gideon-alabaster",
@@ -160,9 +160,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     preferredVoiceKeywords: ["en-GB", "Adam", "Daniel", "Grandpa", "Deep", "Male"],
     introGreeting: "The annals open. I am Gideon Alabaster, keeper of ancient lore and chronicler of sovereign ages.",
     geminiVoice: "Charon",
-    elevenLabsVoiceId: "pNInz6obpgDQGcFmaJgB", // Adam
+    elevenLabsVoiceId: "pNInz6obpgDQGcFmaJgB", // Adam (Premade)
     actingDirection: "Narrate with solemn mythic gravitas, deep ancient gravel, and slow weathered majesty.",
-    badge: "Adam (Deep) • Charon",
+    badge: "Adam (Premade) • Charon",
   },
   {
     id: "puck-classic",
@@ -180,9 +180,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     preferredVoiceKeywords: ["en-GB", "Antoni", "Puck", "Male", "British"],
     introGreeting: "Greetings traveler! I am Puck, weaving wit, whimsy, and dramatic flair into every single syllable.",
     geminiVoice: "Puck",
-    elevenLabsVoiceId: "ErXwobaYiN019PkySvjV", // Antoni
+    elevenLabsVoiceId: "ErXwobaYiN019PkySvjV", // Antoni (Premade)
     actingDirection: "Deliver with lively, dynamic, expressive theatrical energy and clear articulation.",
-    badge: "Antoni (Expressive) • Puck",
+    badge: "Antoni (Premade) • Puck",
   },
   {
     id: "marcus-investigative",
@@ -200,9 +200,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     preferredVoiceKeywords: ["en-US", "Josh", "David", "Male", "Deep"],
     introGreeting: "Marcus Sterling reporting. Let us delve into the unvarnished facts and critical insights of your work.",
     geminiVoice: "Fenrir",
-    elevenLabsVoiceId: "TxGEqnHWrfWFTfGW9XjX", // Josh
+    elevenLabsVoiceId: "TxGEqnHWrfWFTfGW9XjX", // Josh (Premade)
     actingDirection: "Deliver with grounded investigative gravitas, clear analytical pauses, and intellectual authority.",
-    badge: "Josh (Deep Narrator) • Fenrir",
+    badge: "Josh (Premade) • Fenrir",
   },
   {
     id: "grace-montgomery",
@@ -217,12 +217,12 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     color: "from-pink-600 to-rose-900",
     pitch: 1.0,
     rate: 0.95,
-    preferredVoiceKeywords: ["en-US", "Grace", "Samantha", "Female"],
+    preferredVoiceKeywords: ["en-US", "Bella", "Grace", "Samantha", "Female"],
     introGreeting: "A cordial welcome to you. I am Grace Montgomery, ready to share the heart and soul of your storytelling.",
     geminiVoice: "Aoede",
-    elevenLabsVoiceId: "oWAxZDx7w5VEj9dCyTeq", // Grace
+    elevenLabsVoiceId: "EXAVITQu4vr4xnSDxMaL", // Bella (Premade)
     actingDirection: "Narrate with sweet Southern cadence, hospitality, emotional resonance, and lyrical charm.",
-    badge: "Grace (Southern) • Aoede",
+    badge: "Bella (Premade) • Aoede",
   },
   {
     id: "daniel-kingsley",
@@ -237,12 +237,12 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     color: "from-slate-700 to-stone-900",
     pitch: 0.82,
     rate: 0.96,
-    preferredVoiceKeywords: ["en-GB", "Daniel", "Oliver", "Male", "British"],
+    preferredVoiceKeywords: ["en-GB", "Sam", "Daniel", "Oliver", "Male", "British"],
     introGreeting: "Good day. Daniel Kingsley here, delivering your chronicle with distinguished broadcast authority.",
     geminiVoice: "Charon",
-    elevenLabsVoiceId: "onwK4e9ZLuTAKqWW03F9", // Daniel
+    elevenLabsVoiceId: "yoZ06aMxZJJ28mfd3POQ", // Sam (Premade)
     actingDirection: "Narrate with immaculate British broadcast clarity, formal dignity, and measured cadence.",
-    badge: "Daniel (Authoritative) • Charon",
+    badge: "Sam (Premade) • Charon",
   },
   {
     id: "charlotte-noir",
@@ -257,12 +257,12 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     color: "from-violet-700 to-fuchsia-950",
     pitch: 0.98,
     rate: 0.95,
-    preferredVoiceKeywords: ["en-GB", "Charlotte", "Victoria", "Female"],
+    preferredVoiceKeywords: ["en-GB", "Elli", "Charlotte", "Victoria", "Female"],
     introGreeting: "Bonsoir. I am Charlotte Dubois. Let us step into the alluring shadows where secrets reside.",
     geminiVoice: "Aoede",
-    elevenLabsVoiceId: "XB0fDUnXU5powFXDhCwa", // Charlotte
+    elevenLabsVoiceId: "MF3mGyEYCl7XYWbV9V6O", // Elli (Premade)
     actingDirection: "Speak with sophisticated European intrigue, alluring mystery, and sharp dramatic flair.",
-    badge: "Charlotte (Dramatic) • Aoede",
+    badge: "Elli (Premade) • Aoede",
   },
 ];
 
@@ -543,6 +543,12 @@ export async function auditionVoicePresetWithAI(
 ): Promise<{ audio?: HTMLAudioElement; duration: number }> {
   if (onStart) onStart();
 
+  console.log(`[AudiobookStudio Audition] Starting audition: "${preset.name}" (${preset.gender}), Engine: "${settings.voiceEngine}"`, {
+    presetId: preset.id,
+    geminiVoice: preset.geminiVoice,
+    elevenLabsVoiceId: preset.elevenLabsVoiceId,
+  });
+
   if (settings.voiceEngine !== "browser") {
     try {
       const response = await fetch("/api/audio/audition", {
@@ -561,8 +567,17 @@ export async function auditionVoicePresetWithAI(
         }),
       });
 
+      console.log(`[AudiobookStudio Audition] Response status: ${response.status}`);
+
       if (response.ok) {
         const data = await response.json();
+        console.log(`[AudiobookStudio Audition] Response data:`, {
+          success: data.success,
+          engine: data.engine,
+          hasAudio: !!data.audioBase64,
+          mimeType: data.mimeType,
+        });
+
         if (data.audioBase64) {
           const blob = base64ToBlob(data.audioBase64, data.mimeType || "audio/wav");
           const audioUrl = URL.createObjectURL(blob);
@@ -580,12 +595,13 @@ export async function auditionVoicePresetWithAI(
           return { audio, duration: audio.duration || 4 };
         }
       }
-    } catch (err) {
-      console.warn("AI Audition API error, falling back to local speech synthesis:", err);
+    } catch (err: any) {
+      console.warn("[AudiobookStudio Audition] AI Audition API error, falling back to local speech:", err.message);
     }
   }
 
-  // Fallback to high-quality browser Web Speech API (zero honking, 100% articulate words)
+  // Fallback to high-quality browser Web Speech API
+  console.log(`[AudiobookStudio Audition] Auditioning via browser Web Speech API.`);
   if (typeof window !== "undefined" && window.speechSynthesis) {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(preset.introGreeting);
@@ -619,6 +635,8 @@ export async function generateSyntheticAudioTrack(
   const effectiveWPM = 145 * (settings.playbackSpeed * voicePreset.rate);
   const estimatedSeconds = Math.max(3, Math.round((words.length / effectiveWPM) * 60));
 
+  console.log(`[AudiobookStudio Synthesis] Starting track synthesis: ${words.length} words, Voice: ${voicePreset.name} (${voicePreset.gender}), Engine: ${settings.voiceEngine}`);
+
   if (onProgress) {
     onProgress(20, `Preparing ${settings.voiceEngine === "elevenlabs" ? "ElevenLabs" : settings.voiceEngine === "browser" ? "Device Voice" : "Studio Neural"} Engine...`);
   }
@@ -629,6 +647,14 @@ export async function generateSyntheticAudioTrack(
       if (onProgress) {
         onProgress(45, `Synthesizing with ${voicePreset.name} (${voicePreset.badge})...`);
       }
+
+      console.log(`[AudiobookStudio Synthesis] POST /api/audio/tts payload dispatch:`, {
+        presetId: voicePreset.id,
+        geminiVoiceName: voicePreset.geminiVoice,
+        engine: settings.voiceEngine,
+        elevenLabsVoiceId: voicePreset.elevenLabsVoiceId,
+        textChars: text.length,
+      });
 
       const response = await fetch("/api/audio/tts", {
         method: "POST",
@@ -646,8 +672,18 @@ export async function generateSyntheticAudioTrack(
         }),
       });
 
+      console.log(`[AudiobookStudio Synthesis] Response HTTP status: ${response.status}`);
+
       if (response.ok) {
         const data = await response.json();
+        console.log(`[AudiobookStudio Synthesis] Response JSON:`, {
+          success: data.success,
+          engine: data.engine,
+          hasAudio: !!data.audioBase64,
+          mimeType: data.mimeType,
+          chunksCount: data.chunksCount,
+        });
+
         if (data.audioBase64) {
           if (onProgress) {
             onProgress(85, "Mastering audio track...");
@@ -656,6 +692,8 @@ export async function generateSyntheticAudioTrack(
           const blob = base64ToBlob(data.audioBase64, data.mimeType || "audio/wav");
           const url = URL.createObjectURL(blob);
           const measuredDuration = await getAudioBlobDuration(blob);
+
+          console.log(`[AudiobookStudio Synthesis] Master audio generated: ${blob.size} bytes, measured duration: ${measuredDuration}s`);
 
           if (onProgress) {
             onProgress(100, "Audio track ready!");
@@ -668,9 +706,12 @@ export async function generateSyntheticAudioTrack(
             engineUsed: data.engine || settings.voiceEngine,
           };
         }
+      } else {
+        const errJson = await response.json().catch(() => ({}));
+        console.warn("[AudiobookStudio Synthesis] Server returned error response:", errJson);
       }
-    } catch (apiError) {
-      console.warn("AI TTS server synthesis encountered an issue:", apiError);
+    } catch (apiError: any) {
+      console.warn("[AudiobookStudio Synthesis] AI TTS server synthesis error:", apiError.message);
     }
   }
 

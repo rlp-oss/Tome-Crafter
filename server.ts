@@ -3437,20 +3437,20 @@ const GEMINI_VOICE_MAP: Record<string, { voiceName: string; actingStyle: string;
   },
 };
 
-// ElevenLabs Voice Mapping matching model persona descriptions exactly
-const ELEVENLABS_VOICE_MAP: Record<string, string> = {
-  "arthur-sterling": "JBFqnCBsd6RMkjVDRZzb", // George - Warm, stately British storytelling
-  "elena-vance": "21m00Tcm4TlvDq8ikWAM",     // Rachel - Warm, lyrical, expressive storytelling female
-  "marcus-documentary": "XrExE9yKIg1WjnnlVkGX", // Matilda - Articulate, intellectual female documentary
-  "lyra-nightshade": "MF3mGyEYCl7XYWbV9V6O",   // Elli - Mysterious, evocative noir
-  "cillian-cross": "VR6AewLTigWG4xSOukaG",     // Arnold - Crisp, dynamic, heroic cinematic
-  "sophia-rivera": "EXAVITQu4vr4xnSDxMaL",     // Bella - Bright, conversational, warm
-  "gideon-alabaster": "pNInz6obpgDQGcFmaJgB",  // Adam - Deep, weathered, authoritative gravitas
-  "puck-classic": "ErXwobaYiN019PkySvjV",      // Antoni - Dynamic, expressive theatrical
-  "marcus-investigative": "TxGEqnHWrfWFTfGW9XjX", // Josh - Deep, intellectual documentary male
-  "grace-montgomery": "oWAxZDx7w5VEj9dCyTeq", // Grace - Warm Southern narrative
-  "daniel-kingsley": "onwK4e9ZLuTAKqWW03F9", // Daniel - Deep British authoritative
-  "charlotte-noir": "XB0fDUnXU5powFXDhCwa",   // Charlotte - Seductive, dramatic European
+// ElevenLabs Voice Mapping using verified Premade voices ensuring female/male models match accurately
+const ELEVENLABS_VOICE_MAP: Record<string, { voiceId: string; gender: "female" | "male"; name: string }> = {
+  "arthur-sterling": { voiceId: "pNInz6obpgDQGcFmaJgB", gender: "male", name: "Adam" },         // Deep, authoritative, stately
+  "elena-vance": { voiceId: "21m00Tcm4TlvDq8ikWAM", gender: "female", name: "Rachel" },         // Warm, calm, literary storytelling
+  "marcus-documentary": { voiceId: "AZnzlk1XvdvUeBnXmlld", gender: "female", name: "Domi" },     // Articulate, confident, intellectual documentary
+  "lyra-nightshade": { voiceId: "MF3mGyEYCl7XYWbV9V6O", gender: "female", name: "Elli" },       // Mysterious, evocative noir
+  "cillian-cross": { voiceId: "VR6AewLTigWG4xSOukaG", gender: "male", name: "Arnold" },         // Crisp, dynamic, heroic cinematic
+  "sophia-rivera": { voiceId: "EXAVITQu4vr4xnSDxMaL", gender: "female", name: "Bella" },        // Bright, conversational, warm
+  "gideon-alabaster": { voiceId: "pNInz6obpgDQGcFmaJgB", gender: "male", name: "Adam" },      // Deep, weathered, authoritative gravitas
+  "puck-classic": { voiceId: "ErXwobaYiN019PkySvjV", gender: "male", name: "Antoni" },          // Dynamic, expressive theatrical
+  "marcus-investigative": { voiceId: "TxGEqnHWrfWFTfGW9XjX", gender: "male", name: "Josh" },     // Deep, intellectual documentary male
+  "grace-montgomery": { voiceId: "EXAVITQu4vr4xnSDxMaL", gender: "female", name: "Bella" },     // Warm lyrical narrative
+  "daniel-kingsley": { voiceId: "yoZ06aMxZJJ28mfd3POQ", gender: "male", name: "Sam" },         // Distinguished broadcast authority
+  "charlotte-noir": { voiceId: "MF3mGyEYCl7XYWbV9V6O", gender: "female", name: "Elli" },       // Seductive, dramatic intrigue
 };
 
 // Helper to get ElevenLabs API Key from all common env variables or request
@@ -3550,6 +3550,50 @@ app.get("/api/audio/status", (req, res) => {
   });
 });
 
+// Helper to split text into natural paragraphs/sentences for chunked TTS processing
+function splitTextIntoNaturalChunks(text: string, maxChunkLength = 2200): string[] {
+  const clean = text.trim();
+  if (clean.length <= maxChunkLength) {
+    return [clean];
+  }
+
+  const paragraphs = clean.split(/\n\s*\n/);
+  const chunks: string[] = [];
+  let currentChunk = "";
+
+  for (const para of paragraphs) {
+    const trimmedPara = para.trim();
+    if (!trimmedPara) continue;
+
+    if (trimmedPara.length > maxChunkLength) {
+      // Paragraph itself is larger than max chunk, split by sentence endings
+      const sentences = trimmedPara.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [trimmedPara];
+      for (const sent of sentences) {
+        const trimmedSent = sent.trim();
+        if (!trimmedSent) continue;
+        if ((currentChunk + " " + trimmedSent).trim().length > maxChunkLength) {
+          if (currentChunk.trim()) chunks.push(currentChunk.trim());
+          currentChunk = trimmedSent;
+        } else {
+          currentChunk = currentChunk ? currentChunk + " " + trimmedSent : trimmedSent;
+        }
+      }
+    } else {
+      if ((currentChunk + "\n\n" + trimmedPara).trim().length > maxChunkLength) {
+        if (currentChunk.trim()) chunks.push(currentChunk.trim());
+        currentChunk = trimmedPara;
+      } else {
+        currentChunk = currentChunk ? currentChunk + "\n\n" + trimmedPara : trimmedPara;
+      }
+    }
+  }
+  if (currentChunk.trim()) {
+    chunks.push(currentChunk.trim());
+  }
+
+  return chunks.length > 0 ? chunks : [clean];
+}
+
 // Synthesize Audio Chunk / Full Chapter
 app.post("/api/audio/tts", async (req, res) => {
   try {
@@ -3581,67 +3625,111 @@ app.post("/api/audio/tts", async (req, res) => {
     // 1. ElevenLabs Engine if requested and API key is present
     const resolvedElevenLabsKey = getElevenLabsApiKey(elevenLabsApiKey);
     if (engine === "elevenlabs" && resolvedElevenLabsKey) {
+      const presetMapping = ELEVENLABS_VOICE_MAP[presetId];
       const primaryVoiceId =
         elevenLabsVoiceId ||
-        ELEVENLABS_VOICE_MAP[presetId] ||
+        presetMapping?.voiceId ||
         "21m00Tcm4TlvDq8ikWAM"; // Rachel default
 
-      // Candidate models and voices
-      const modelCandidates = ["eleven_multilingual_v2", "eleven_turbo_v2_5", "eleven_monolingual_v1"];
+      // Supported modern ElevenLabs models
+      const modelCandidates = ["eleven_multilingual_v2", "eleven_flash_v2_5", "eleven_turbo_v2_5"];
       const voiceCandidateList = [primaryVoiceId];
       if (primaryVoiceId !== "21m00Tcm4TlvDq8ikWAM") {
         voiceCandidateList.push("21m00Tcm4TlvDq8ikWAM");
       }
+      if (primaryVoiceId !== "pNInz6obpgDQGcFmaJgB") {
+        voiceCandidateList.push("pNInz6obpgDQGcFmaJgB");
+      }
 
-      for (const currentVoice of voiceCandidateList) {
+      // Break long text into chunks <= 2500 chars to avoid ElevenLabs character limit per request
+      const elevenChunks = splitTextIntoNaturalChunks(cleanText, 2500);
+
+      console.log(
+        `[ElevenLabs Request] Preset: "${presetId}", Voice ID: ${primaryVoiceId} (${presetMapping?.gender || "unknown"}, ${presetMapping?.name || "custom"}), Chunks: ${elevenChunks.length}, Total Chars: ${cleanText.length}`
+      );
+
+      voiceLoop: for (const currentVoice of voiceCandidateList) {
         for (const currentModel of modelCandidates) {
-          try {
-            const response = await fetch(
-              `https://api.elevenlabs.io/v1/text-to-speech/${currentVoice}`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "xi-api-key": resolvedElevenLabsKey,
-                  Accept: "audio/mpeg",
-                },
-                body: JSON.stringify({
-                  text: cleanText,
-                  model_id: currentModel,
-                  voice_settings: {
-                    stability: 0.5,
-                    similarity_boost: 0.75,
-                    use_speaker_boost: true,
-                  },
-                }),
-              }
+          const mp3Buffers: Buffer[] = [];
+          let chunkSuccess = true;
+
+          for (let cIdx = 0; cIdx < elevenChunks.length; cIdx++) {
+            const chunk = elevenChunks[cIdx];
+            const payload = {
+              text: chunk,
+              model_id: currentModel,
+              voice_settings: {
+                stability: 0.5,
+                similarity_boost: 0.75,
+                use_speaker_boost: true,
+              },
+            };
+
+            console.log(
+              `[ElevenLabs Outgoing Payload] Chunk ${cIdx + 1}/${elevenChunks.length} -> Voice: ${currentVoice}, Model: ${currentModel}, Chars: ${chunk.length}, Sample: "${chunk.slice(0, 80).replace(/\n/g, " ")}..."`
             );
 
-            if (response.ok) {
-              const arrayBuffer = await response.arrayBuffer();
-              const base64Audio = Buffer.from(arrayBuffer).toString("base64");
-              return res.json({
-                success: true,
-                audioBase64: base64Audio,
-                mimeType: "audio/mpeg",
-                engine: "elevenlabs",
-                voiceId: currentVoice,
-                modelId: currentModel,
-                textLength: cleanText.length,
-              });
-            } else {
-              const errText = await response.text();
-              console.warn(`ElevenLabs error with voice ${currentVoice} (${response.status}):`, errText);
-              if (response.status === 401) {
-                return res.status(401).json({
-                  success: false,
-                  error: "Invalid ElevenLabs API key. Please check your key in the ElevenLabs modal.",
-                  fallbackToBrowser: true,
-                });
+            try {
+              const response = await fetch(
+                `https://api.elevenlabs.io/v1/text-to-speech/${currentVoice}`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "xi-api-key": resolvedElevenLabsKey,
+                    Accept: "audio/mpeg",
+                  },
+                  body: JSON.stringify(payload),
+                }
+              );
+
+              console.log(
+                `[ElevenLabs Response Stream] Chunk ${cIdx + 1}/${elevenChunks.length} -> HTTP Status: ${response.status}, Content-Type: ${response.headers.get("content-type")}`
+              );
+
+              if (response.ok) {
+                const arrayBuffer = await response.arrayBuffer();
+                console.log(
+                  `[ElevenLabs Stream Chunk] Received ${arrayBuffer.byteLength} bytes of raw audio stream.`
+                );
+                mp3Buffers.push(Buffer.from(arrayBuffer));
+              } else {
+                const errText = await response.text();
+                console.warn(
+                  `[ElevenLabs Stream Error] HTTP ${response.status} for voice ${currentVoice} on model ${currentModel}: ${errText}`
+                );
+                if (response.status === 401) {
+                  return res.status(401).json({
+                    success: false,
+                    error: "Invalid ElevenLabs API key. Please check your key in the ElevenLabs modal.",
+                    fallbackToBrowser: true,
+                  });
+                }
+                chunkSuccess = false;
+                break;
               }
+            } catch (fetchErr: any) {
+              console.warn(`[ElevenLabs Network Error] Voice ${currentVoice}:`, fetchErr.message);
+              chunkSuccess = false;
+              break;
             }
-          } catch (fetchErr) {
-            console.warn(`ElevenLabs network error for voice ${currentVoice}:`, fetchErr);
+          }
+
+          if (chunkSuccess && mp3Buffers.length === elevenChunks.length) {
+            const combinedAudio = Buffer.concat(mp3Buffers);
+            console.log(
+              `[ElevenLabs TTS Success] Concatenated ${mp3Buffers.length} audio chunks. Total MP3 size: ${combinedAudio.length} bytes.`
+            );
+            return res.json({
+              success: true,
+              audioBase64: combinedAudio.toString("base64"),
+              mimeType: "audio/mpeg",
+              engine: "elevenlabs",
+              voiceId: currentVoice,
+              modelId: currentModel,
+              textLength: cleanText.length,
+              chunksCount: elevenChunks.length,
+            });
           }
         }
       }
@@ -3652,28 +3740,12 @@ app.post("/api/audio/tts", async (req, res) => {
       try {
         const ai = getGeminiClient();
 
-        // Split very long text into manageable chunks if > 2000 chars
-        const textChunks: string[] = [];
-        if (cleanText.length > 2000) {
-          const paragraphs = cleanText.split(/\n\s*\n/);
-          let currentChunk = "";
-          for (const p of paragraphs) {
-            if ((currentChunk + "\n\n" + p).length > 1800) {
-              if (currentChunk.trim()) textChunks.push(currentChunk.trim());
-              currentChunk = p;
-            } else {
-              currentChunk = currentChunk ? currentChunk + "\n\n" + p : p;
-            }
-          }
-          if (currentChunk.trim()) textChunks.push(currentChunk.trim());
-        } else {
-          textChunks.push(cleanText);
-        }
-
+        // Split text into manageable chunks if > 1800 chars
+        const geminiChunks = splitTextIntoNaturalChunks(cleanText, 1800);
         const pcmAudioBuffers: Buffer[] = [];
         let allChunksSucceeded = true;
 
-        for (const chunk of textChunks) {
+        for (const chunk of geminiChunks) {
           const chunkPrompt = `[Acting Direction: ${targetActingStyle}]:\n${chunk}`;
           let inlineDataFound: { data: string; mimeType?: string } | null = null;
 
@@ -3732,6 +3804,7 @@ app.post("/api/audio/tts", async (req, res) => {
             voiceName: targetGeminiVoice,
             presetId,
             textLength: cleanText.length,
+            chunksCount: geminiChunks.length,
             sampleRate: 24000,
           });
         }
@@ -3783,20 +3856,29 @@ app.post("/api/audio/audition", async (req, res) => {
     // 1. If ElevenLabs requested and key exists
     const resolvedElevenKey = getElevenLabsApiKey(elevenLabsApiKey);
     if (engine === "elevenlabs" && resolvedElevenKey) {
+      const presetMapping = ELEVENLABS_VOICE_MAP[presetId];
       const primaryVoiceId =
         elevenLabsVoiceId ||
-        ELEVENLABS_VOICE_MAP[presetId] ||
+        presetMapping?.voiceId ||
         "21m00Tcm4TlvDq8ikWAM";
 
-      const modelCandidates = ["eleven_multilingual_v2", "eleven_turbo_v2_5", "eleven_monolingual_v1"];
+      const modelCandidates = ["eleven_multilingual_v2", "eleven_flash_v2_5", "eleven_turbo_v2_5"];
       const voiceCandidateList = [primaryVoiceId];
       if (primaryVoiceId !== "21m00Tcm4TlvDq8ikWAM") {
         voiceCandidateList.push("21m00Tcm4TlvDq8ikWAM");
       }
+      if (primaryVoiceId !== "pNInz6obpgDQGcFmaJgB") {
+        voiceCandidateList.push("pNInz6obpgDQGcFmaJgB");
+      }
+
+      console.log(
+        `[ElevenLabs Audition Request] Preset: "${presetId}", Voice: ${primaryVoiceId} (${presetMapping?.gender || "unknown"}), Greeting Length: ${greetingText.length}`
+      );
 
       for (const currentVoice of voiceCandidateList) {
         for (const currentModel of modelCandidates) {
           try {
+            console.log(`[ElevenLabs Audition Outgoing] Voice: ${currentVoice}, Model: ${currentModel}`);
             const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${currentVoice}`, {
               method: "POST",
               headers: {
@@ -3814,8 +3896,12 @@ app.post("/api/audio/audition", async (req, res) => {
                 },
               }),
             });
+
+            console.log(`[ElevenLabs Audition Response] Status: ${resp.status}, Content-Type: ${resp.headers.get("content-type")}`);
+
             if (resp.ok) {
               const ab = await resp.arrayBuffer();
+              console.log(`[ElevenLabs Audition Success] Received ${ab.byteLength} bytes.`);
               return res.json({
                 success: true,
                 audioBase64: Buffer.from(ab).toString("base64"),
@@ -3826,7 +3912,7 @@ app.post("/api/audio/audition", async (req, res) => {
               });
             } else {
               const errTxt = await resp.text();
-              console.warn(`ElevenLabs audition error (${resp.status}):`, errTxt);
+              console.warn(`[ElevenLabs Audition Error] Status ${resp.status} for voice ${currentVoice}:`, errTxt);
               if (resp.status === 401) {
                 return res.status(401).json({
                   success: false,
@@ -3835,8 +3921,8 @@ app.post("/api/audio/audition", async (req, res) => {
                 });
               }
             }
-          } catch (err) {
-            console.warn(`Audition ElevenLabs network error for ${currentVoice}:`, err);
+          } catch (err: any) {
+            console.warn(`[ElevenLabs Audition Network Error] for ${currentVoice}:`, err.message);
           }
         }
       }
