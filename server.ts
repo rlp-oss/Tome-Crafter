@@ -3648,7 +3648,7 @@ app.post("/api/audio/tts", async (req, res) => {
         `[ElevenLabs Request] Preset: "${presetId}", Voice ID: ${primaryVoiceId} (${presetMapping?.gender || "unknown"}, ${presetMapping?.name || "custom"}), Chunks: ${elevenChunks.length}, Total Chars: ${cleanText.length}`
       );
 
-      voiceLoop: for (const currentVoice of voiceCandidateList) {
+      elevenVoiceLoop: for (const currentVoice of voiceCandidateList) {
         for (const currentModel of modelCandidates) {
           const mp3Buffers: Buffer[] = [];
           let chunkSuccess = true;
@@ -3666,7 +3666,7 @@ app.post("/api/audio/tts", async (req, res) => {
             };
 
             console.log(
-              `[ElevenLabs Outgoing Payload] Chunk ${cIdx + 1}/${elevenChunks.length} -> Voice: ${currentVoice}, Model: ${currentModel}, Chars: ${chunk.length}, Sample: "${chunk.slice(0, 80).replace(/\n/g, " ")}..."`
+              `[ElevenLabs Outgoing Payload] Chunk ${cIdx + 1}/${elevenChunks.length} -> Voice: ${currentVoice}, Model: ${currentModel}, Chars: ${chunk.length}`
             );
 
             try {
@@ -3683,10 +3683,6 @@ app.post("/api/audio/tts", async (req, res) => {
                 }
               );
 
-              console.log(
-                `[ElevenLabs Response Stream] Chunk ${cIdx + 1}/${elevenChunks.length} -> HTTP Status: ${response.status}, Content-Type: ${response.headers.get("content-type")}`
-              );
-
               if (response.ok) {
                 const arrayBuffer = await response.arrayBuffer();
                 console.log(
@@ -3695,9 +3691,6 @@ app.post("/api/audio/tts", async (req, res) => {
                 mp3Buffers.push(Buffer.from(arrayBuffer));
               } else {
                 const errText = await response.text();
-                console.warn(
-                  `[ElevenLabs Stream Error] HTTP ${response.status} for voice ${currentVoice} on model ${currentModel}: ${errText}`
-                );
                 if (response.status === 401) {
                   return res.status(401).json({
                     success: false,
@@ -3705,6 +3698,20 @@ app.post("/api/audio/tts", async (req, res) => {
                     fallbackToBrowser: true,
                   });
                 }
+                if (
+                  response.status === 402 ||
+                  errText.includes("paid_plan_required") ||
+                  errText.includes("payment_required")
+                ) {
+                  console.log(
+                    `[ElevenLabs Plan Notice] Voice ${currentVoice} requires a paid tier API plan. Falling back cleanly to Studio Neural / browser speech.`
+                  );
+                  chunkSuccess = false;
+                  break elevenVoiceLoop; // Do not spam 402 across other models or candidate voices
+                }
+                console.warn(
+                  `[ElevenLabs Stream Error] HTTP ${response.status} for voice ${currentVoice} on model ${currentModel}: ${errText}`
+                );
                 chunkSuccess = false;
                 break;
               }
@@ -3749,7 +3756,7 @@ app.post("/api/audio/tts", async (req, res) => {
           const chunkPrompt = `[Acting Direction: ${targetActingStyle}]:\n${chunk}`;
           let inlineDataFound: { data: string; mimeType?: string } | null = null;
 
-          const candidateModels = ["gemini-3.1-flash-tts-preview", "gemini-3.7-flash", "gemini-flash-latest"];
+          const candidateModels = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash"];
           for (const candidateModel of candidateModels) {
             try {
               const ttsResponse = await ai.models.generateContent({
@@ -3875,7 +3882,7 @@ app.post("/api/audio/audition", async (req, res) => {
         `[ElevenLabs Audition Request] Preset: "${presetId}", Voice: ${primaryVoiceId} (${presetMapping?.gender || "unknown"}), Greeting Length: ${greetingText.length}`
       );
 
-      for (const currentVoice of voiceCandidateList) {
+      elevenAuditionLoop: for (const currentVoice of voiceCandidateList) {
         for (const currentModel of modelCandidates) {
           try {
             console.log(`[ElevenLabs Audition Outgoing] Voice: ${currentVoice}, Model: ${currentModel}`);
@@ -3897,8 +3904,6 @@ app.post("/api/audio/audition", async (req, res) => {
               }),
             });
 
-            console.log(`[ElevenLabs Audition Response] Status: ${resp.status}, Content-Type: ${resp.headers.get("content-type")}`);
-
             if (resp.ok) {
               const ab = await resp.arrayBuffer();
               console.log(`[ElevenLabs Audition Success] Received ${ab.byteLength} bytes.`);
@@ -3912,7 +3917,6 @@ app.post("/api/audio/audition", async (req, res) => {
               });
             } else {
               const errTxt = await resp.text();
-              console.warn(`[ElevenLabs Audition Error] Status ${resp.status} for voice ${currentVoice}:`, errTxt);
               if (resp.status === 401) {
                 return res.status(401).json({
                   success: false,
@@ -3920,6 +3924,17 @@ app.post("/api/audio/audition", async (req, res) => {
                   fallbackToBrowser: true,
                 });
               }
+              if (
+                resp.status === 402 ||
+                errTxt.includes("paid_plan_required") ||
+                errTxt.includes("payment_required")
+              ) {
+                console.log(
+                  `[ElevenLabs Audition Notice] Voice ${currentVoice} requires a paid ElevenLabs plan (HTTP 402). Falling back to Studio Neural / device speech.`
+                );
+                break elevenAuditionLoop; // Stop retrying on other models / voices
+              }
+              console.warn(`[ElevenLabs Audition Error] Status ${resp.status} for voice ${currentVoice}:`, errTxt);
             }
           } catch (err: any) {
             console.warn(`[ElevenLabs Audition Network Error] for ${currentVoice}:`, err.message);
@@ -3934,7 +3949,7 @@ app.post("/api/audio/audition", async (req, res) => {
         const ai = getGeminiClient();
         const prompt = `[Acting Direction: ${targetActingStyle}]:\n${greetingText}`;
 
-        const candidateModels = ["gemini-3.1-flash-tts-preview", "gemini-3.7-flash", "gemini-flash-latest"];
+        const candidateModels = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash"];
         for (const candidateModel of candidateModels) {
           try {
             const response = await ai.models.generateContent({
