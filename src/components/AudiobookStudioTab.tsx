@@ -50,6 +50,7 @@ import {
   auditionVoicePresetWithAI,
 } from "../services/audiobookService";
 import { isGoogleDriveAutoSyncEnabled } from "../services/googleDrive";
+import { AudioWaveformProgressTracker } from "./AudioWaveformProgressTracker";
 
 interface AudiobookStudioTabProps {
   book: Book;
@@ -451,6 +452,13 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
 
     // Otherwise, play immediately with high-fidelity device browser speech synthesis (no network delay or loop)
     playDeviceSpeechForTrack(index);
+  };
+
+  const handleSeek = (newTime: number) => {
+    setCurrentTime(newTime);
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.currentTime = Math.min(duration, Math.max(0, newTime));
+    }
   };
 
   // Audition Voice Preset with High-Fidelity AI (Gemini Neural TTS / ElevenLabs)
@@ -991,70 +999,23 @@ export const AudiobookStudioTab: React.FC<AudiobookStudioTabProps> = ({
             </div>
           </div>
 
-          {/* Player Center: Waveform & Info */}
+          {/* Player Center: Enhanced Interactive Waveform & Info */}
           <div className="flex-1 w-full space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-amber-400 font-bold">
-                  Chapter {activeTrack?.chapterNumber || 1} of {tracks.length}
-                </span>
-                <h2 className="text-lg sm:text-xl font-serif font-bold text-stone-100 truncate">
-                  {activeTrack?.chapterTitle || "Chapter Title"}
-                </h2>
-                <div className="text-xs text-stone-400 flex items-center space-x-2">
-                  <span>Narrated by {selectedVoicePreset.name} ({selectedVoicePreset.accent})</span>
-                  <span>•</span>
-                  <span>{activeTrack?.wordCount.toLocaleString()} words</span>
-                  <span>•</span>
-                  <span className="text-amber-400/90">{selectedVoicePreset.badge}</span>
-                </div>
-              </div>
-
-              {/* Status Badge */}
-              <div className="hidden sm:flex items-center space-x-2">
-                <span
-                  className={`px-3 py-1 rounded-full text-[11px] font-mono font-semibold border ${
-                    activeTrack?.status === "ready"
-                      ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/40"
-                      : activeTrack?.status === "synthesizing"
-                      ? "bg-amber-950/80 text-amber-300 border-amber-500/40 animate-pulse"
-                      : "bg-stone-800 text-stone-400 border-stone-700"
-                  }`}
-                >
-                  {activeTrack?.status === "ready"
-                    ? "✓ Audio Mastered"
-                    : activeTrack?.status === "synthesizing"
-                    ? "Synthesizing..."
-                    : "Ready to Speak"}
-                </span>
-              </div>
-            </div>
-
-            {/* Glowing Waveform Canvas */}
-            <div className="w-full h-16 rounded-2xl bg-stone-950 border border-stone-800/80 overflow-hidden flex items-center justify-center p-2">
-              <canvas
-                ref={canvasRef}
-                width={600}
-                height={64}
-                className="w-full h-full block opacity-90"
-              />
-            </div>
-
-            {/* Time Slider & Timestamps */}
-            <div className="space-y-1">
-              <div className="relative w-full h-2 rounded-full bg-stone-800 overflow-hidden cursor-pointer">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-500 via-rose-500 to-purple-500 transition-all duration-200"
-                  style={{
-                    width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-mono text-stone-400">
-                <span>{formatTime(currentTime)}</span>
-                <span>{formatTime(duration)}</span>
-              </div>
-            </div>
+            <AudioWaveformProgressTracker
+              currentTime={currentTime}
+              duration={duration}
+              isPlaying={isPlaying}
+              onSeek={handleSeek}
+              audioElement={audioPlayerRef.current}
+              trackTitle={activeTrack?.chapterTitle || "Chapter Title"}
+              chapterNumber={activeTrack?.chapterNumber || 1}
+              voiceName={selectedVoicePreset.name}
+              accent={selectedVoicePreset.accent}
+              badge={selectedVoicePreset.badge}
+              wordCount={activeTrack?.wordCount || 0}
+              status={activeTrack?.status || "ready"}
+              onTogglePlay={handleTogglePlay}
+            />
           </div>
         </div>
 

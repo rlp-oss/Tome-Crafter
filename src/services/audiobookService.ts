@@ -35,14 +35,34 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Fantasy", "Historical Fiction", "Classics", "Sci-Fi"],
     avatar: "👑",
     color: "from-amber-600 to-yellow-800",
-    pitch: 0.88,
+    pitch: 0.80,
     rate: 0.94,
-    preferredVoiceKeywords: ["en-GB", "Adam", "Daniel", "Oliver", "Male", "British", "English (United Kingdom)"],
+    preferredVoiceKeywords: ["Google UK English Male", "Microsoft George", "Daniel", "Oliver", "Arthur", "Male", "en-GB-x-rjs", "en-GB-x-fis"],
     introGreeting: "Welcome. This is Sir Arthur Sterling, bringing your grand narrative to life with classical British resonance.",
     geminiVoice: "Charon",
     elevenLabsVoiceId: "pNInz6obpgDQGcFmaJgB", // Adam (Premade)
     actingDirection: "Narrate with classical British theatrical gravitas, stately pacing, rich resonance, and dramatic poise.",
     badge: "Adam (Premade) • Charon",
+  },
+  {
+    id: "daniel-kingsley",
+    name: "Daniel Kingsley",
+    actorName: "Distinguished British Broadcaster",
+    gender: "male",
+    accent: "Authoritative British Broadcast",
+    tone: "Crisp, authoritative, formal, distinguished",
+    description: "Designed for royal biographies, classic literature, geopolitical thrillers, and legal dramas.",
+    suggestedGenres: ["Biographies", "Classics", "Legal Thriller", "History"],
+    avatar: "🎙️",
+    color: "from-slate-700 to-stone-900",
+    pitch: 0.80,
+    rate: 0.95,
+    preferredVoiceKeywords: ["Google UK English Male", "Microsoft George", "Daniel", "Sam", "Oliver", "Male", "en-GB-x-rjs", "en-GB-x-fis"],
+    introGreeting: "Good day. Daniel Kingsley here, delivering your chronicle with distinguished broadcast authority.",
+    geminiVoice: "Charon",
+    elevenLabsVoiceId: "yoZ06aMxZJJ28mfd3POQ", // Sam (Premade)
+    actingDirection: "Narrate with immaculate British broadcast clarity, formal dignity, and measured cadence.",
+    badge: "Sam (Premade) • Charon",
   },
   {
     id: "elena-vance",
@@ -55,9 +75,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Romance", "Literary Fiction", "Memoir", "Drama"],
     avatar: "🌿",
     color: "from-emerald-600 to-teal-800",
-    pitch: 1.02,
+    pitch: 1.06,
     rate: 0.96,
-    preferredVoiceKeywords: ["en-US", "Rachel", "Samantha", "Victoria", "Female", "Serena", "Google US English"],
+    preferredVoiceKeywords: ["Google US English Female", "Microsoft Zira", "Microsoft Jenny", "Samantha", "Victoria", "Female", "Rachel"],
     introGreeting: "Hello. I am Elena Vance. Let us explore the quiet emotional depths and vibrant moments of your story.",
     geminiVoice: "Aoede",
     elevenLabsVoiceId: "21m00Tcm4TlvDq8ikWAM", // Rachel (Premade)
@@ -77,7 +97,7 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     color: "from-cyan-600 to-blue-800",
     pitch: 1.05,
     rate: 1.0,
-    preferredVoiceKeywords: ["en-US", "Domi", "Samantha", "Victoria", "Ava", "Female", "Google US English Female"],
+    preferredVoiceKeywords: ["Google US English Female", "Microsoft Aria", "Microsoft Jenny", "Samantha", "Female", "Domi"],
     introGreeting: "Greetings. Dr. Marsha Vance here, articulating rigorous analysis and visionary frameworks with crystal clarity.",
     geminiVoice: "Kore",
     elevenLabsVoiceId: "AZnzlk1XvdvUeBnXmlld", // Domi (Premade)
@@ -95,9 +115,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Dark Fantasy", "Thriller", "Horror", "Mystery"],
     avatar: "🌙",
     color: "from-purple-600 to-indigo-900",
-    pitch: 0.92,
+    pitch: 0.98,
     rate: 0.92,
-    preferredVoiceKeywords: ["en-GB", "Elli", "Moira", "Fiona", "Hazel", "Female", "Google UK English Female"],
+    preferredVoiceKeywords: ["Google UK English Female", "Microsoft Hazel", "Microsoft Susan", "Moira", "Fiona", "Female", "Elli"],
     introGreeting: "Shadows gather where words tread. I am Lyra Nightshade, voice for the veiled and mysterious.",
     geminiVoice: "Aoede",
     elevenLabsVoiceId: "MF3mGyEYCl7XYWbV9V6O", // Elli (Premade)
@@ -115,9 +135,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Cyberpunk", "Space Opera", "Action & Adventure", "Urban Fantasy"],
     avatar: "⚡",
     color: "from-rose-600 to-orange-800",
-    pitch: 0.9,
+    pitch: 0.82,
     rate: 1.05,
-    preferredVoiceKeywords: ["en-US", "Arnold", "Tom", "Male", "Microsoft David", "Google US English"],
+    preferredVoiceKeywords: ["Google US English Male", "Microsoft David", "Microsoft Guy", "Microsoft Mark", "Arnold", "Alex", "Male"],
     introGreeting: "Ready for launch. Cillian Cross on the comms, delivering raw intensity and cinematic velocity.",
     geminiVoice: "Fenrir",
     elevenLabsVoiceId: "VR6AewLTigWG4xSOukaG", // Arnold (Premade)
@@ -135,9 +155,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Young Adult", "Self-Help", "Cozy Mystery", "Inspirational"],
     avatar: "✨",
     color: "from-amber-500 to-rose-700",
-    pitch: 1.12,
+    pitch: 1.10,
     rate: 1.02,
-    preferredVoiceKeywords: ["en-US", "Bella", "Zira", "Tessa", "Google US English Female", "Female"],
+    preferredVoiceKeywords: ["Google US English Female", "Microsoft Jenny", "Microsoft Zira", "Bella", "Tessa", "Female"],
     introGreeting: "Hi there! I am Sophia Rivera. Excited to bring your characters and ideas to life with warmth and heart!",
     geminiVoice: "Kore",
     elevenLabsVoiceId: "EXAVITQu4vr4xnSDxMaL", // Bella (Premade)
@@ -155,9 +175,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["High Fantasy", "Mythology", "World Codex", "Epic Poetry"],
     avatar: "📜",
     color: "from-stone-600 to-stone-900",
-    pitch: 0.78,
+    pitch: 0.74,
     rate: 0.88,
-    preferredVoiceKeywords: ["en-GB", "Adam", "Daniel", "Grandpa", "Deep", "Male"],
+    preferredVoiceKeywords: ["Google UK English Male", "Microsoft George", "Daniel", "Deep", "Male", "en-GB-x-rjs"],
     introGreeting: "The annals open. I am Gideon Alabaster, keeper of ancient lore and chronicler of sovereign ages.",
     geminiVoice: "Charon",
     elevenLabsVoiceId: "pNInz6obpgDQGcFmaJgB", // Adam (Premade)
@@ -175,9 +195,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Comedy", "Satire", "Fables", "Adventure"],
     avatar: "🎭",
     color: "from-indigo-600 to-purple-800",
-    pitch: 1.0,
+    pitch: 0.98,
     rate: 1.0,
-    preferredVoiceKeywords: ["en-GB", "Antoni", "Puck", "Male", "British"],
+    preferredVoiceKeywords: ["Google UK English Male", "Microsoft George", "Antoni", "Puck", "Daniel"],
     introGreeting: "Greetings traveler! I am Puck, weaving wit, whimsy, and dramatic flair into every single syllable.",
     geminiVoice: "Puck",
     elevenLabsVoiceId: "ErXwobaYiN019PkySvjV", // Antoni (Premade)
@@ -195,9 +215,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Investigative", "True Crime", "Philosophy", "Documentary"],
     avatar: "🔍",
     color: "from-blue-700 to-slate-900",
-    pitch: 0.85,
+    pitch: 0.78,
     rate: 0.98,
-    preferredVoiceKeywords: ["en-US", "Josh", "David", "Male", "Deep"],
+    preferredVoiceKeywords: ["Google US English Male", "Microsoft David", "Microsoft Guy", "Josh", "Male", "Deep"],
     introGreeting: "Marcus Sterling reporting. Let us delve into the unvarnished facts and critical insights of your work.",
     geminiVoice: "Fenrir",
     elevenLabsVoiceId: "TxGEqnHWrfWFTfGW9XjX", // Josh (Premade)
@@ -215,34 +235,14 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Historical Romance", "Southern Gothic", "Family Saga", "Cozy Fiction"],
     avatar: "🌸",
     color: "from-pink-600 to-rose-900",
-    pitch: 1.0,
+    pitch: 1.05,
     rate: 0.95,
-    preferredVoiceKeywords: ["en-US", "Bella", "Grace", "Samantha", "Female"],
+    preferredVoiceKeywords: ["Google US English Female", "Microsoft Zira", "Samantha", "Grace", "Bella", "Female"],
     introGreeting: "A cordial welcome to you. I am Grace Montgomery, ready to share the heart and soul of your storytelling.",
     geminiVoice: "Aoede",
     elevenLabsVoiceId: "EXAVITQu4vr4xnSDxMaL", // Bella (Premade)
     actingDirection: "Narrate with sweet Southern cadence, hospitality, emotional resonance, and lyrical charm.",
     badge: "Bella (Premade) • Aoede",
-  },
-  {
-    id: "daniel-kingsley",
-    name: "Daniel Kingsley",
-    actorName: "Distinguished British Broadcaster",
-    gender: "male",
-    accent: "Authoritative British Broadcast",
-    tone: "Crisp, authoritative, formal, distinguished",
-    description: "Designed for royal biographies, classic literature, geopolitical thrillers, and legal dramas.",
-    suggestedGenres: ["Biographies", "Classics", "Legal Thriller", "History"],
-    avatar: "🎙️",
-    color: "from-slate-700 to-stone-900",
-    pitch: 0.82,
-    rate: 0.96,
-    preferredVoiceKeywords: ["en-GB", "Sam", "Daniel", "Oliver", "Male", "British"],
-    introGreeting: "Good day. Daniel Kingsley here, delivering your chronicle with distinguished broadcast authority.",
-    geminiVoice: "Charon",
-    elevenLabsVoiceId: "yoZ06aMxZJJ28mfd3POQ", // Sam (Premade)
-    actingDirection: "Narrate with immaculate British broadcast clarity, formal dignity, and measured cadence.",
-    badge: "Sam (Premade) • Charon",
   },
   {
     id: "charlotte-noir",
@@ -255,9 +255,9 @@ export const AUDIOBOOK_VOICE_PRESETS: AudiobookVoicePreset[] = [
     suggestedGenres: ["Espionage", "Mystery", "Noir", "Psychological"],
     avatar: "💎",
     color: "from-violet-700 to-fuchsia-950",
-    pitch: 0.98,
+    pitch: 1.02,
     rate: 0.95,
-    preferredVoiceKeywords: ["en-GB", "Elli", "Charlotte", "Victoria", "Female"],
+    preferredVoiceKeywords: ["Google UK English Female", "Microsoft Hazel", "Microsoft Catherine", "Victoria", "Charlotte", "Female"],
     introGreeting: "Bonsoir. I am Charlotte Dubois. Let us step into the alluring shadows where secrets reside.",
     geminiVoice: "Aoede",
     elevenLabsVoiceId: "MF3mGyEYCl7XYWbV9V6O", // Elli (Premade)
@@ -361,55 +361,126 @@ export function generateChapterNarrationScript(
 }
 
 /**
+ * Indicators for reliably identifying male vs female synthesized voices across all platforms
+ */
+const MALE_VOICE_INDICATORS = [
+  "male", " man", " boy", " sir", " mr",
+  "daniel", "george", "david", "oliver", "ryan", "james", "charles", "guy",
+  "brian", "arthur", "richard", "tom", "mark", "alex", "arnold", "sam",
+  "adam", "josh", "antoni", "gordon", "aaron", "fred", "ralph", "albert",
+  "rjs", "fis", "gba", "tpd", "iol",
+];
+
+const FEMALE_VOICE_INDICATORS = [
+  "female", "woman", "girl", "lady", "miss", "mrs",
+  "samantha", "victoria", "zira", "eva", "karen", "moira", "fiona", "hazel",
+  "susan", "catherine", "jenny", "aria", "bella", "rachel", "domi", "elli",
+  "charlotte", "elena", "marsha", "sophia", "grace", "serena", "kate", "stephanie",
+  "tessa", "ava", "allison", "clara", "sfg", "gbb",
+];
+
+export function isVoiceExplicitlyMale(v: SpeechSynthesisVoice): boolean {
+  const n = (v.name + " " + v.voiceURI).toLowerCase();
+  return MALE_VOICE_INDICATORS.some((ind) => n.includes(ind));
+}
+
+export function isVoiceExplicitlyFemale(v: SpeechSynthesisVoice): boolean {
+  const n = (v.name + " " + v.voiceURI).toLowerCase();
+  return FEMALE_VOICE_INDICATORS.some((ind) => n.includes(ind));
+}
+
+/**
  * Finds the best available browser SpeechSynthesisVoice matching the preset
+ * Strictly enforces gender correctness and regional accent matching.
  */
 export function matchBrowserVoice(
   voices: SpeechSynthesisVoice[],
   preset: AudiobookVoicePreset,
   customVoiceName?: string
 ): SpeechSynthesisVoice | null {
-  if (voices.length === 0) return null;
+  if (!voices || voices.length === 0) return null;
 
   if (customVoiceName) {
     const custom = voices.find((v) => v.name === customVoiceName);
     if (custom) return custom;
   }
 
-  // Search by preferred keywords
+  const isBritishTarget =
+    preset.accent.toLowerCase().includes("british") ||
+    preset.accent.toLowerCase().includes("rp") ||
+    preset.accent.toLowerCase().includes("celtic") ||
+    preset.accent.toLowerCase().includes("european");
+
+  // 1. Check exact preferred keywords
   for (const kw of preset.preferredVoiceKeywords) {
-    const found = voices.find(
-      (v) =>
-        v.name.toLowerCase().includes(kw.toLowerCase()) ||
-        v.lang.toLowerCase().includes(kw.toLowerCase())
-    );
-    if (found) return found;
+    const kwLower = kw.toLowerCase();
+    const found = voices.find((v) => {
+      const vName = v.name.toLowerCase();
+      const vUri = v.voiceURI.toLowerCase();
+      return vName.includes(kwLower) || vUri.includes(kwLower);
+    });
+
+    if (found) {
+      // Validate gender consistency
+      if (preset.gender === "male" && isVoiceExplicitlyFemale(found) && !isVoiceExplicitlyMale(found)) {
+        continue;
+      }
+      if (preset.gender === "female" && isVoiceExplicitlyMale(found) && !isVoiceExplicitlyFemale(found)) {
+        continue;
+      }
+      return found;
+    }
   }
 
-  // Fallback by gender/lang
-  if (preset.gender === "female") {
-    const female = voices.find(
+  // 2. Strict Gender + Accent matching
+  if (preset.gender === "male") {
+    // 2a. British Male
+    if (isBritishTarget) {
+      const britishMale = voices.find(
+        (v) =>
+          (v.lang.toLowerCase().includes("gb") || v.lang.toLowerCase().includes("uk") || v.name.toLowerCase().includes("uk") || v.name.toLowerCase().includes("british")) &&
+          isVoiceExplicitlyMale(v) &&
+          !isVoiceExplicitlyFemale(v)
+      );
+      if (britishMale) return britishMale;
+    }
+
+    // 2b. Any English Male
+    const anyEnglishMale = voices.find(
       (v) =>
-        v.lang.startsWith("en") &&
-        (v.name.toLowerCase().includes("female") ||
-          v.name.toLowerCase().includes("samantha") ||
-          v.name.toLowerCase().includes("zira") ||
-          v.name.toLowerCase().includes("victoria"))
+        v.lang.toLowerCase().startsWith("en") &&
+        isVoiceExplicitlyMale(v) &&
+        !isVoiceExplicitlyFemale(v)
     );
-    if (female) return female;
-  } else {
-    const male = voices.find(
+    if (anyEnglishMale) return anyEnglishMale;
+
+    // 2c. Any English voice that is NOT female
+    const nonFemaleEnglish = voices.find(
+      (v) => v.lang.toLowerCase().startsWith("en") && !isVoiceExplicitlyFemale(v)
+    );
+    if (nonFemaleEnglish) return nonFemaleEnglish;
+  } else if (preset.gender === "female") {
+    // 2a. British/Celtic Female if requested
+    if (isBritishTarget) {
+      const britishFemale = voices.find(
+        (v) =>
+          (v.lang.toLowerCase().includes("gb") || v.lang.toLowerCase().includes("uk") || v.name.toLowerCase().includes("uk") || v.name.toLowerCase().includes("british")) &&
+          isVoiceExplicitlyFemale(v)
+      );
+      if (britishFemale) return britishFemale;
+    }
+
+    // 2b. Any English Female
+    const anyEnglishFemale = voices.find(
       (v) =>
-        v.lang.startsWith("en") &&
-        (v.name.toLowerCase().includes("male") ||
-          v.name.toLowerCase().includes("daniel") ||
-          v.name.toLowerCase().includes("david") ||
-          v.name.toLowerCase().includes("alex"))
+        v.lang.toLowerCase().startsWith("en") &&
+        isVoiceExplicitlyFemale(v)
     );
-    if (male) return male;
+    if (anyEnglishFemale) return anyEnglishFemale;
   }
 
-  // Default English voice fallback
-  const anyEnglish = voices.find((v) => v.lang.startsWith("en"));
+  // 3. Fallback to any English voice
+  const anyEnglish = voices.find((v) => v.lang.toLowerCase().startsWith("en"));
   return anyEnglish || voices[0] || null;
 }
 
@@ -605,11 +676,26 @@ export async function auditionVoicePresetWithAI(
   if (typeof window !== "undefined" && window.speechSynthesis) {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(preset.introGreeting);
+    const isBritish =
+      preset.accent.toLowerCase().includes("british") ||
+      preset.accent.toLowerCase().includes("rp") ||
+      preset.accent.toLowerCase().includes("celtic") ||
+      preset.accent.toLowerCase().includes("european");
+    utterance.lang = isBritish ? "en-GB" : "en-US";
+
     const voices = window.speechSynthesis.getVoices();
     const matchedVoice = matchBrowserVoice(voices, preset, settings.customBrowserVoiceName);
     if (matchedVoice) utterance.voice = matchedVoice;
-    utterance.pitch = Math.max(0.5, Math.min(2.0, preset.pitch * settings.pitchModifier));
-    utterance.rate = Math.max(0.5, Math.min(2.0, preset.rate * settings.playbackSpeed));
+    
+    // Strict gender pitch handling
+    let targetPitch = preset.pitch * settings.pitchModifier;
+    if (preset.gender === "male") {
+      targetPitch = Math.max(0.65, Math.min(0.92, targetPitch));
+    } else if (preset.gender === "female") {
+      targetPitch = Math.max(0.98, Math.min(1.40, targetPitch));
+    }
+    utterance.pitch = targetPitch;
+    utterance.rate = Math.max(0.7, Math.min(1.6, preset.rate * settings.playbackSpeed));
 
     utterance.onend = () => onEnd?.();
     utterance.onerror = () => onEnd?.();
