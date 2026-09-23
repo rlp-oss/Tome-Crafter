@@ -209,7 +209,7 @@ export const PublishingSuite: React.FC<PublishingSuiteProps> = ({
           }`}
         >
           <Award className="w-4 h-4 text-amber-400" />
-          <span>Originality Meter & H.U.M.A.N. Royalties</span>
+          <span>Originality Meter & Provenance Royalties</span>
           <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-stone-900 border border-stone-700 text-amber-300">
             {book.originalityReport?.score ?? 100}%
           </span>

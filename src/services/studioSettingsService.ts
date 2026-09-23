@@ -25,7 +25,7 @@ export const PRESET_STUDIO_LOGOS: { id: string; name: string; url: string; categ
   },
   {
     id: "human-sovereign-shield",
-    name: "H.U.M.A.N. Cleanroom Shield",
+    name: "Sovereign Cleanroom Shield",
     category: "Ethical AI Provenance",
     url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=600&auto=format&fit=crop",
   },

@@ -188,40 +188,13 @@ export const RLEasyFlowVectorLogo: React.FC<{ className?: string }> = ({ classNa
   </svg>
 );
 
-export const HumanInitiativeVectorLogo: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 120 120" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect width="120" height="120" rx="24" fill="#040e0b" />
-    {/* Hexagon lattice with nodes */}
-    <path
-      d="M60 22L88 38V70L60 86L32 70V38L60 22Z"
-      stroke="#10b981"
-      strokeWidth="2.5"
-      fill="#082319"
-      strokeLinejoin="round"
-    />
-    <circle cx="60" cy="22" r="3.5" fill="#34d399" />
-    <circle cx="88" cy="38" r="3.5" fill="#34d399" />
-    <circle cx="88" cy="70" r="3.5" fill="#34d399" />
-    <circle cx="60" cy="86" r="3.5" fill="#34d399" />
-    <circle cx="32" cy="70" r="3.5" fill="#34d399" />
-    <circle cx="32" cy="38" r="3.5" fill="#34d399" />
-    {/* Center fingerprint */}
-    <path d="M60 42C53 42 48 48 48 55C48 62 53 68 60 68C67 68 72 62 72 55C72 48 67 42 60 42Z" stroke="#6ee7b7" strokeWidth="2.2" strokeLinecap="round" />
-    <path d="M60 48C56 48 53 51 53 55C53 59 56 62 60 62C64 62 67 59 67 55" stroke="#a7f3d0" strokeWidth="2" strokeLinecap="round" />
-    {/* Text */}
-    <text x="60" y="104" textAnchor="middle" fill="#34d399" fontSize="13" fontWeight="bold" fontFamily="sans-serif" letterSpacing="2">
-      HUMAN
-    </text>
-  </svg>
-);
-
 /**
  * Universal App Logo renderer that prioritizes:
  * 1. Custom uploaded logo from AppLogoRegistry / localStorage
  * 2. Vector artwork matching the official uploaded cyber-emerald branding
  */
 export const AppLogo: React.FC<{
-  app: TesterAppAccess | "HumanInitiative";
+  app: TesterAppAccess;
   className?: string;
   customLogos?: AppLogoRegistry;
 }> = ({ app, className = "w-10 h-10", customLogos }) => {
@@ -248,8 +221,6 @@ export const AppLogo: React.FC<{
       return <RLMProStudioVectorLogo className={className} />;
     case "RL Easy Flow":
       return <RLEasyFlowVectorLogo className={className} />;
-    case "HumanInitiative":
-      return <HumanInitiativeVectorLogo className={className} />;
     default:
       return <TomeCrafterVectorLogo className={className} />;
   }

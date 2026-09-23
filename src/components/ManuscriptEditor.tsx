@@ -646,7 +646,7 @@ export const ManuscriptEditor: React.FC<ManuscriptEditorProps> = ({
           <button
             onClick={() => onNavigateToTab("publishing")}
             className="hover:opacity-90 transition-opacity"
-            title="Click to view Originality Audit & H.U.M.A.N. Royalty Vault"
+            title="Click to view Originality Audit & Provenance Royalty Vault"
           >
             <OriginalityMeter compact book={book} onUpdateBook={onUpdateBook} />
           </button>

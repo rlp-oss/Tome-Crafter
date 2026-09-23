@@ -18,7 +18,6 @@ import { TesterConsole } from "./components/TesterConsole";
 import { StudioSettingsTab } from "./components/StudioSettingsTab";
 import { ExportModal } from "./components/ExportModal";
 import { GoogleDriveSyncModal } from "./components/GoogleDriveSyncModal";
-import { HumanEthicalBadge } from "./components/HumanEthicalBadge";
 import { LandingPage } from "./components/LandingPage";
 import { ProjectHubModal } from "./components/ProjectHubModal";
 import { AutoSaveIndicator, SaveStatus } from "./components/AutoSaveIndicator";
@@ -65,36 +64,56 @@ export default function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((b: any) => ({
-            ...b,
-            chapters: Array.isArray(b.chapters) ? b.chapters : [],
-            loreEntries: Array.isArray(b.loreEntries) ? b.loreEntries : [],
-            originalityReport: b.originalityReport
-              ? {
-                  ...b.originalityReport,
-                  taggedAuthors: Array.isArray(b.originalityReport?.taggedAuthors)
-                    ? b.originalityReport.taggedAuthors
-                    : [],
-                  recentTransactions: Array.isArray(b.originalityReport?.recentTransactions)
-                    ? b.originalityReport.recentTransactions
-                    : [],
-                }
-              : undefined,
-            publishingKit: b.publishingKit
-              ? {
-                  ...b.publishingKit,
-                  amazonKeywords: Array.isArray(b.publishingKit?.amazonKeywords)
-                    ? b.publishingKit.amazonKeywords
-                    : [],
-                  bisacCategories: Array.isArray(b.publishingKit?.bisacCategories)
-                    ? b.publishingKit.bisacCategories
-                    : [],
-                  compTitles: Array.isArray(b.publishingKit?.compTitles)
-                    ? b.publishingKit.compTitles
-                    : [],
-                }
-              : undefined,
-          }));
+          return parsed.map((b: any) => {
+            let title = b.title;
+            let subtitle = b.subtitle;
+            if (b.id === "human-initiative" || (title && title.includes("H.U.M.A.N."))) {
+              title = "The Sovereign Author";
+              subtitle = "A Manifesto for the Creative Renaissance";
+            }
+            return {
+              ...b,
+              title,
+              subtitle,
+              chapters: Array.isArray(b.chapters) ? b.chapters : [],
+              loreEntries: Array.isArray(b.loreEntries) ? b.loreEntries : [],
+              originalityReport: b.originalityReport
+                ? {
+                    ...b.originalityReport,
+                    humanSocietyFundActive: false,
+                    showHumanLogoOnBackCover: false,
+                    taggedAuthors: Array.isArray(b.originalityReport?.taggedAuthors)
+                      ? b.originalityReport.taggedAuthors
+                      : [],
+                    recentTransactions: Array.isArray(b.originalityReport?.recentTransactions)
+                      ? b.originalityReport.recentTransactions
+                      : [],
+                  }
+                : undefined,
+              formattingSettings: b.formattingSettings
+                ? {
+                    ...b.formattingSettings,
+                    showHumanLogoOnBackCover: false,
+                    humanFundPledgeActive: false,
+                  }
+                : undefined,
+              publishingKit: b.publishingKit
+                ? {
+                    ...b.publishingKit,
+                    commercialTitle: title,
+                    amazonKeywords: Array.isArray(b.publishingKit?.amazonKeywords)
+                      ? b.publishingKit.amazonKeywords
+                      : [],
+                    bisacCategories: Array.isArray(b.publishingKit?.bisacCategories)
+                      ? b.publishingKit.bisacCategories
+                      : [],
+                    compTitles: Array.isArray(b.publishingKit?.compTitles)
+                      ? b.publishingKit.compTitles
+                      : [],
+                  }
+                : undefined,
+            };
+          });
         }
       }
     } catch (e) {
@@ -514,7 +533,7 @@ export default function App() {
 
       {/* Footer info bar with Real-time Word Count Progress Bar & Auto-Save Tracker */}
       <footer className="border-t border-stone-800/80 bg-stone-950/90 py-3.5 px-4 sm:px-6 text-xs text-stone-400 flex flex-col lg:flex-row items-center justify-between gap-4 sticky bottom-0 z-30 backdrop-blur-md">
-        {/* Left Section: Brand, Project Reference & Ethical Badge */}
+        {/* Left Section: Brand & Project Reference */}
         <div className="flex items-center space-x-3 w-full lg:w-auto justify-between lg:justify-start">
           <div
             onClick={() => handleOpenProjectHub("library")}
@@ -529,19 +548,6 @@ export default function App() {
               {activeBook.genre}
             </span>
           </div>
-
-          {/* H.U.M.A.N. Ethical AI Builder & Originality Badge */}
-          <HumanEthicalBadge
-            appId="tomecrafter-ai-book-studio"
-            appName="Tome Crafter"
-            cleanroomId="FT-ETHIC-TOMECRAFTER-2026"
-            c2paManifestHash={activeBook.originalityReport?.c2paManifestHash || "0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b"}
-            originalityScore={activeBook.originalityReport?.score ?? 100}
-            authorName={activeBook.author}
-            taggedAuthorsCount={activeBook.originalityReport?.taggedAuthors?.length ?? 0}
-            onOpenOriginalityConsole={() => setActiveTab("publishing")}
-            theme="natural-olive"
-          />
         </div>
 
         {/* Center Section: Real-Time Word Count Progress Bar */}

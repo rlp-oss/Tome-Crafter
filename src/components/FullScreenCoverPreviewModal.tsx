@@ -117,13 +117,6 @@ export const FullScreenCoverPreviewModal: React.FC<FullScreenCoverPreviewModalPr
     autoFit: autoFitSpine,
   });
 
-  // Check H.U.M.A.N. Fund Active
-  const isHumanFundActive = Boolean(
-    book.originalityReport?.humanSocietyFundActive ||
-    book.formattingSettings?.humanFundPledgeActive ||
-    book.formattingSettings?.showHumanLogoOnBackCover
-  );
-
   // Handle Fullscreen API
   const toggleNativeFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -438,24 +431,6 @@ Target Platforms: Amazon KDP, IngramSpark, Barnes & Noble Press, Lulu`;
                     <p className="text-[9px] sm:text-[11px] md:text-xs text-stone-400 leading-relaxed line-clamp-3 sm:line-clamp-4 md:line-clamp-6">
                       {book.publishingKit?.salesBlurb?.body || book.premise || "Within the shifting currents of speculative lore, secrets long buried threaten to transform the boundaries of imagination."}
                     </p>
-
-                    {/* H.U.M.A.N. Society Fund Emblem on Back Cover if Active */}
-                    {isHumanFundActive && (
-                      <div className="p-1.5 sm:p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 flex items-center space-x-2 sm:space-x-3 shadow-md">
-                        <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center text-emerald-300 font-bold shrink-0">
-                          <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
-                        </div>
-                        <div className="leading-tight">
-                          <div className="font-mono text-[8px] sm:text-[9px] font-bold text-emerald-300 uppercase tracking-wider flex items-center space-x-1">
-                            <span>H.U.M.A.N. SOCIETY FUND</span>
-                            <span className="text-[6px] sm:text-[7px] px-1 rounded bg-emerald-500/30 text-emerald-200">50% PLEDGED</span>
-                          </div>
-                          <div className="text-[7px] sm:text-[8px] text-stone-300 line-clamp-1">
-                            Author Contributes 50% Royalties to Creator Rights & Cleanroom Provenance
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </div>
 
                   {/* Bottom: Author Bio, Imprint & Barcode */}
@@ -967,22 +942,6 @@ Target Platforms: Amazon KDP, IngramSpark, Barnes & Noble Press, Lulu`;
                   <p className="text-xs text-stone-400 leading-relaxed line-clamp-6">
                     {book.publishingKit?.salesBlurb?.body || book.premise || "Within the shifting currents of speculative lore, secrets long buried threaten to transform the boundaries of imagination."}
                   </p>
-
-                  {isHumanFundActive && (
-                    <div className="p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/50 flex items-center space-x-3 shadow-md">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center text-emerald-300 font-bold shrink-0">
-                        <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                      </div>
-                      <div className="leading-tight">
-                        <div className="font-mono text-[9px] font-bold text-emerald-300 uppercase tracking-wider">
-                          H.U.M.A.N. SOCIETY FUND
-                        </div>
-                        <div className="text-[8px] text-stone-300">
-                          50% Royalties Pledged to Creator Rights
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 <div className="pt-4 border-t border-stone-800 flex items-end justify-between">

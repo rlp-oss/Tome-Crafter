@@ -2,15 +2,15 @@ import { Book } from "../types";
 
 export const SAMPLE_BOOKS: Book[] = [
   {
-    id: "human-initiative",
-    title: "The H.U.M.A.N. Initiative",
-    subtitle: "A Roadmap To Ethical AI Evolution",
+    id: "sovereign-authorship",
+    title: "The Sovereign Author",
+    subtitle: "A Roadmap To Ethical AI & Creative Agency",
     author: "C.W. Germain",
     genre: "Non-Fiction & Self-Help",
     targetWordCount: 50000,
     currentWordCount: 31775,
     premise:
-      "A comprehensive, visionary roadmap outlining human provenance, cleanroom royalty attribution, and the ethical integration of artificial intelligence with human creative agency.",
+      "A comprehensive, visionary roadmap outlining creator provenance, cleanroom royalty attribution, and the ethical integration of artificial intelligence with authentic creative agency.",
     tone: "Visionary, intellectually rigorous, empowering, and pragmatic",
     coverImageUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop",
     coverAccentColor: "#10b981",
@@ -22,9 +22,9 @@ export const SAMPLE_BOOKS: Book[] = [
         act: "Part I: The Provenance Crisis",
         title: "The Genesis of Provenance",
         summary:
-          "An examination of how generative synthesis disrupted creative attribution and why cryptographic provenance is essential for the survival of human culture.",
+          "An examination of how generative synthesis disrupted creative attribution and why cryptographic provenance is essential for the survival of authentic culture.",
         goal: "Establish the philosophical and economic imperatives of creator verification.",
-        conflict: "The tension between frictionless synthetic generation and sustainable human artistry.",
+        conflict: "The tension between frictionless synthetic generation and sustainable artistry.",
         cliffhanger: "The introduction of the Cleanroom Protocol as the foundation for ethical coexistence.",
         pov: "C.W. Germain",
         setting: "The Global Intellectual Property & AI Frontier",
@@ -36,15 +36,15 @@ export const SAMPLE_BOOKS: Book[] = [
 
 When generative machine learning entered the public sphere, it democratized synthesis at the cost of provenance. Millions of artists found their stylistic DNA harvested into latent spaces without acknowledgment, consent, or compensation.
 
-The H.U.M.A.N. Initiative is not a retreat into neo-Luddite isolationism. Rather, it is a definitive, actionable blueprint for sovereign authorship. Through cleanroom provenance protocols, cryptographic verification, and the 50% Royalties Society Fund, we ensure that technological advancement honors and elevates human dignity rather than eroding it.`,
+The Sovereign Author is not a retreat into neo-Luddite isolationism. Rather, it is a definitive, actionable blueprint for sovereign authorship. Through cleanroom provenance protocols, cryptographic verification, and direct attribution, we ensure that technological advancement honors and elevates human dignity rather than eroding it.`,
       },
       {
         id: "hi-ch-2",
         number: 2,
         act: "Part II: The Architectural Solution",
-        title: "The Cleanroom Protocol & Society Fund",
+        title: "The Cleanroom Protocol & Creator Attribution",
         summary:
-          "Technical and legal mechanisms for multi-author attribution, micro-royalties, and the 50% Society Fund pledge.",
+          "Technical and legal mechanisms for multi-author attribution, micro-royalties, and transparent cleanroom provenance.",
         goal: "Detail the mathematical and cryptographic workflows for ethical attribution.",
         conflict: "Overcoming legacy platform inertia and centralized distribution moats.",
         cliffhanger: "A call to action for every author, publisher, and technologist to adopt provenance standards.",
@@ -58,21 +58,21 @@ The H.U.M.A.N. Initiative is not a retreat into neo-Luddite isolationism. Rather
 
 1. Provenance Integrity: Every generated passage or visual element must disclose its synthesis ratio and reference lineage.
 2. Direct Attribution: When training sets or stylistic homages inform a work, micro-royalties must flow automatically to the originators.
-3. The H.U.M.A.N. Fund: Authors pledging 50% of their royalties back into the collective creator fund receive the official H.U.M.A.N. Seal of Ethical Provenance on every print and digital edition.`,
+3. Cryptographic Verification: Authors maintaining authentic provenance verify cleanroom standards on every print and digital edition.`,
       },
     ],
     loreEntries: [],
     publishingKit: {
-      commercialTitle: "The H.U.M.A.N. Initiative",
-      catchySubtitle: "A Roadmap To Ethical AI Evolution",
+      commercialTitle: "The Sovereign Author",
+      catchySubtitle: "A Roadmap To Ethical AI & Creative Agency",
       salesBlurb: {
-        hook: "THE DEFINITIVE BLUEPRINT FOR ETHICAL AI, HUMAN PROVENANCE, AND CREATOR RIGHTS.",
+        hook: "THE DEFINITIVE BLUEPRINT FOR ETHICAL AI, PROVENANCE, AND CREATOR RIGHTS.",
         body: "As generative technology reshapes our world, author and visionary C.W. Germain presents a groundbreaking roadmap to protect creator dignity, establish cryptographic provenance, and foster sustainable artistic evolution.",
-        callToAction: "Discover the future of ethical authorship. Read The H.U.M.A.N. Initiative today.",
+        callToAction: "Discover the future of ethical authorship. Read The Sovereign Author today.",
       },
       amazonKeywords: [
         "ethical artificial intelligence",
-        "human provenance technology",
+        "creator provenance technology",
         "creator rights digital age",
         "future of creative labor",
         "C2PA cryptographic authorship",
@@ -106,26 +106,20 @@ The H.U.M.A.N. Initiative is not a retreat into neo-Luddite isolationism. Rather
       runningHeaders: true,
       includeFrontMatter: true,
       includeBackMatter: true,
-      dedicationText: "To every human creator whose courage and craft have enriched our collective consciousness.",
-      copyrightText: "Copyright © 2026 C.W. Germain. All rights reserved. Registered with H.U.M.A.N. Ethical Provenance Registry.",
+      dedicationText: "To every creator whose courage and craft have enriched our collective consciousness.",
+      copyrightText: "Copyright © 2026 C.W. Germain. All rights reserved. Registered with C2PA Provenance Registry.",
       authorBio: "C.W. Germain is an author, researcher, and creator rights advocate pioneering ethical AI frameworks.",
-      newsletterLink: "https://humaninitiative.org",
+      newsletterLink: "https://aetherandiron.press",
       acknowledgments: "Gratitude to the global creator community and provenance working groups.",
-      showHumanLogoOnBackCover: true,
-      humanFundPledgeActive: true,
     },
     originalityReport: {
       score: 100,
       authorSharePercent: 100,
       is100PercentOriginal: true,
-      copyrightStatus: "Certified 100% Original (AI-Assisted Human Author)",
-      c2paManifestHash: "MANIFEST-C2PA-CERT-GERMAIN-HUMAN-001",
+      copyrightStatus: "Certified 100% Original (AI-Assisted Author)",
+      c2paManifestHash: "MANIFEST-C2PA-CERT-GERMAIN-001",
       humanBadgeRoyaltyTier: "Gold Standard (100% Direct Author Payout)",
       totalMicroRoyaltiesSubmitted: 0,
-      humanSocietyFundActive: true,
-      humanSocietyFundPercent: 50,
-      showHumanLogoOnBackCover: true,
-      humanSocietyFundPledgedAt: "2026-08-20T10:00:00Z",
       taggedAuthors: [],
       recentTransactions: [],
       breakdown: {
@@ -135,7 +129,7 @@ The H.U.M.A.N. Initiative is not a retreat into neo-Luddite isolationism. Rather
         referencedTextPercent: 0,
       },
       analysisNotes:
-        "100% Originality Verified. Distinctive prose voice, rigorous provenance analysis, zero uncredited borrowings. Registered as a Copyrighted Author entitled to H.U.M.A.N. Society Fund verification.",
+        "100% Originality Verified. Distinctive prose voice, rigorous provenance analysis, zero uncredited borrowings.",
       lastAuditedAt: "2026-08-20T10:00:00Z",
     },
     createdAt: "2026-08-15T10:00:00Z",
@@ -433,7 +427,7 @@ Valeria Sterling`,
           originalityScore: 100,
           status: "Completed (Direct Author Allocation)",
           txHash: "TX-ROYALTY-AUTH-001",
-          badgeCertificationId: "HUMAN-CERT-100-VALERIA",
+          badgeCertificationId: "CERT-100-VALERIA",
         },
       ],
       breakdown: {
@@ -443,7 +437,7 @@ Valeria Sterling`,
         referencedTextPercent: 0,
       },
       analysisNotes:
-        "100% Originality Verified. Distinctive prose voice, unique alchemical mechanics, zero uncredited borrowings. Registered as a Copyrighted Author (AI-Assisted) entitled to 100% direct royalties through H.U.M.A.N. Badge cleanroom vault.",
+        "100% Originality Verified. Distinctive prose voice, unique alchemical mechanics, zero uncredited borrowings. Registered as an Author entitled to 100% direct royalties.",
       lastAuditedAt: "2026-08-18T18:30:00Z",
     },
     createdAt: "2026-08-10T12:00:00Z",
@@ -586,7 +580,7 @@ The synthetic voice of the station's core AI chimed from the overhead comms, eer
           originalityScore: 85,
           status: "Completed (Attribution Share)",
           txHash: "TX-ATTRIB-001",
-          badgeCertificationId: "HUMAN-ETHIC-CLARKE-01",
+          badgeCertificationId: "ETHIC-CLARKE-01",
         },
         {
           id: "tx-vance-01",
@@ -599,7 +593,7 @@ The synthetic voice of the station's core AI chimed from the overhead comms, eer
           originalityScore: 85,
           status: "Completed (Attribution Share)",
           txHash: "TX-ATTRIB-002",
-          badgeCertificationId: "HUMAN-ETHIC-VANCE-02",
+          badgeCertificationId: "ETHIC-VANCE-02",
         },
       ],
       breakdown: {
@@ -609,7 +603,7 @@ The synthetic voice of the station's core AI chimed from the overhead comms, eer
         referencedTextPercent: 5,
       },
       analysisNotes:
-        "85% Originality Score. 15% allocated to tagged literary influences and astrophysics scientific consultant. Micro-royalties automatically routed and submitted through the H.U.M.A.N. Badge cleanroom vault.",
+        "85% Originality Score. 15% allocated to tagged literary influences and astrophysics scientific consultant. Micro-royalties automatically routed and submitted through cleanroom provenance vault.",
       lastAuditedAt: "2026-08-18T14:15:00Z",
     },
     createdAt: "2026-08-14T09:00:00Z",

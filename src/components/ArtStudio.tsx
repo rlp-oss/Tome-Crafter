@@ -102,32 +102,6 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
   const [customCoverUrl, setCustomCoverUrl] = useState("");
   const [isGeneratingCover, setIsGeneratingCover] = useState(false);
 
-  const isHumanFundActive = Boolean(
-    book.originalityReport?.humanSocietyFundActive ||
-    book.formattingSettings?.humanFundPledgeActive ||
-    book.formattingSettings?.showHumanLogoOnBackCover
-  );
-
-  const handleToggleHumanFund = () => {
-    const nextState = !isHumanFundActive;
-    onUpdateBook({
-      ...book,
-      originalityReport: {
-        ...(book.originalityReport || ({} as any)),
-        humanSocietyFundActive: nextState,
-        humanSocietyFundPercent: 50,
-        showHumanLogoOnBackCover: nextState,
-        humanSocietyFundPledgedAt: nextState ? new Date().toISOString() : undefined,
-      },
-      formattingSettings: {
-        ...(book.formattingSettings || ({} as any)),
-        showHumanLogoOnBackCover: nextState,
-        humanFundPledgeActive: nextState,
-      },
-      updatedAt: new Date().toISOString(),
-    });
-  };
-
   // Gallery / New Scene Art State
   const [scenePrompt, setScenePrompt] = useState("");
   const [sceneStyle, setSceneStyle] = useState("cinematic_digital");
@@ -582,55 +556,6 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
               </div>
             </div>
 
-            {/* H.U.M.A.N. Society Fund 50% Royalties & Logo Pledge Card */}
-            <div className={`p-4 rounded-2xl border transition-all ${
-              isHumanFundActive
-                ? "bg-emerald-950/70 border-emerald-500/60 shadow-lg shadow-emerald-950/40"
-                : "bg-stone-900 border-stone-800"
-            }`}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2.5">
-                  <div className={`p-2 rounded-xl border ${
-                    isHumanFundActive
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                      : "bg-stone-950 text-stone-400 border-stone-800"
-                  }`}>
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="font-serif font-bold text-xs sm:text-sm text-stone-100">
-                        H.U.M.A.N. Society Fund (50% Royalties)
-                      </span>
-                      {isHumanFundActive && (
-                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                          LOGO ON BACK
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[10px] sm:text-[11px] text-stone-400">
-                      Pledge 50% author royalties to support ethical creator rights. Applies the official H.U.M.A.N. Logo to the back cover.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleToggleHumanFund}
-                  className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    isHumanFundActive ? "bg-emerald-500" : "bg-stone-800"
-                  }`}
-                  title={isHumanFundActive ? "Disable H.U.M.A.N. fund pledge" : "Enable 50% H.U.M.A.N. fund pledge"}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      isHumanFundActive ? "translate-x-5" : "translate-x-0"
-                    }`}
-                  />
-                </button>
-              </div>
-            </div>
-
             {/* Book Metadata & Typography Synchronizer */}
             <div className="bg-stone-900 border border-stone-800 rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-stone-800 pb-2.5">
@@ -649,7 +574,7 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
                     value={book.title}
                     onChange={(e) => onUpdateBook({ ...book, title: e.target.value, updatedAt: new Date().toISOString() })}
                     className="w-full rounded-xl bg-stone-950 border border-stone-800 text-stone-100 p-2.5 font-bold focus:border-emerald-500 focus:outline-none"
-                    placeholder="e.g. The H.U.M.A.N. Initiative"
+                    placeholder="e.g. The Sovereign Author"
                   />
                 </div>
 
@@ -939,25 +864,6 @@ export const ArtStudio: React.FC<ArtStudioProps> = ({ book, onUpdateBook, onOpen
                   <p className="text-stone-400 text-[11px] leading-relaxed line-clamp-6">
                     {book.publishingKit?.salesBlurb?.body || book.premise}
                   </p>
-
-                  {/* H.U.M.A.N. Logo Badge on Back Cover if Active */}
-                  {isHumanFundActive && (
-                    <div className="mt-4 p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 flex items-center space-x-3 shadow-md shadow-emerald-950/50">
-                      {/* Stylized Vector Emblem */}
-                      <div className="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center text-emerald-300 font-bold shrink-0">
-                        <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                      </div>
-                      <div className="leading-tight">
-                        <div className="font-mono text-[9px] font-bold text-emerald-300 uppercase tracking-wider flex items-center space-x-1">
-                          <span>H.U.M.A.N. SOCIETY FUND</span>
-                          <span className="text-[7px] px-1 rounded bg-emerald-500/30 text-emerald-200">50% PLEDGE</span>
-                        </div>
-                        <div className="text-[9px] text-stone-300">
-                          Author Contributes 50% Royalties to Creator Cleanroom Rights
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 <div className="pt-4 border-t border-stone-800/80 flex items-center justify-between">

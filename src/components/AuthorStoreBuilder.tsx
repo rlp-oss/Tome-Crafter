@@ -460,7 +460,7 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
         setOrders([newOrder, ...orders]);
         setCheckoutSuccessOrder(newOrder);
         setCart([]);
-        showToast("Stripe Checkout completed! 50% routed to H.U.M.A.N. Fund.");
+        showToast("Stripe Checkout completed! 50% routed to Creator Fund.");
       }
     } catch (err) {
       showToast("Checkout simulation failed.", "error");
@@ -682,7 +682,7 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
             <div className="bg-stone-900/90 border border-stone-800 rounded-2xl p-4 space-y-1">
               <div className="text-[11px] font-mono text-stone-400 uppercase tracking-wider">50% Fund Split</div>
               <div className="text-xl font-bold text-emerald-300 font-serif">50.0%</div>
-              <div className="text-[10px] text-emerald-400/80">H.U.M.A.N. Fund Routing</div>
+              <div className="text-[10px] text-emerald-400/80">Creator Fund Routing</div>
             </div>
 
             <div className="bg-stone-900/90 border border-stone-800 rounded-2xl p-4 space-y-1">
@@ -976,11 +976,11 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
             <div className="bg-stone-900/90 border border-stone-800 rounded-2xl p-6 shadow-xl space-y-4">
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center space-x-2 border-b border-stone-800 pb-3">
                 <Coins className="w-4 h-4" />
-                <span>The H.U.M.A.N Initiative 50% Fund Guarantee</span>
+                <span>The 50% Creator Fund Guarantee</span>
               </span>
 
               <p className="text-xs text-stone-300 leading-relaxed">
-                Every product listed on your TomeCrafter Storefront is automatically encoded with The H.U.M.A.N Initiative guarantee:
+                Every product listed on your TomeCrafter Storefront is automatically encoded with the sovereign creator guarantee:
               </p>
 
               <div className="space-y-3">
@@ -1195,7 +1195,7 @@ export const AuthorStoreBuilder: React.FC<AuthorStoreBuilderProps> = ({
                   </div>
                   <div>
                     <span className="text-stone-500">Fund Routing Rule:</span>
-                    <div className="font-mono text-emerald-300 font-bold">50% H.U.M.A.N. Split</div>
+                    <div className="font-mono text-emerald-300 font-bold">50% Creator Split</div>
                   </div>
                 </div>
 

@@ -12,7 +12,6 @@ export const PUBLISHER_PLATFORMS: Record<PublisherPlatform, PublisherExportConfi
     colorSpace: "RGB (Digital) / CMYK Profile (Print)",
     interiorFileExtension: ".pdf",
     coverRequirement: "Full Wrap Spread (Back + Spine + Front)",
-    supportsHumanFundBadge: true,
     guidelinesUrl: "https://kdp.amazon.com",
     recommendedTrim: "6 x 9 in (15.24 x 22.86 cm)",
   },
@@ -25,7 +24,6 @@ export const PUBLISHER_PLATFORMS: Record<PublisherPlatform, PublisherExportConfi
     colorSpace: "CMYK SWOP (Ingram 300DPI)",
     interiorFileExtension: ".pdf",
     coverRequirement: "Full Wrap Spread (Back + Spine + Front)",
-    supportsHumanFundBadge: true,
     guidelinesUrl: "https://www.ingramspark.com",
     recommendedTrim: "6 x 9 in Case Laminate or Paperback",
   },
@@ -38,7 +36,6 @@ export const PUBLISHER_PLATFORMS: Record<PublisherPlatform, PublisherExportConfi
     colorSpace: "RGB Standard",
     interiorFileExtension: ".pdf",
     coverRequirement: "Full Wrap Spread (Back + Spine + Front)",
-    supportsHumanFundBadge: true,
     guidelinesUrl: "https://press.barnesandnoble.com",
     recommendedTrim: "6 x 9 in Trade Paperback",
   },
@@ -51,7 +48,6 @@ export const PUBLISHER_PLATFORMS: Record<PublisherPlatform, PublisherExportConfi
     colorSpace: "RGB Standard",
     interiorFileExtension: ".epub",
     coverRequirement: "Front Cover 300DPI",
-    supportsHumanFundBadge: true,
     guidelinesUrl: "https://authors.apple.com",
     recommendedTrim: "Reflowable ePub / PDF Digital",
   },
@@ -64,7 +60,6 @@ export const PUBLISHER_PLATFORMS: Record<PublisherPlatform, PublisherExportConfi
     colorSpace: "RGB Standard",
     interiorFileExtension: ".epub",
     coverRequirement: "Front Cover 300DPI",
-    supportsHumanFundBadge: true,
     guidelinesUrl: "https://www.kobo.com/writinglife",
     recommendedTrim: "ePub3 Digital Master",
   },
@@ -77,7 +72,6 @@ export const PUBLISHER_PLATFORMS: Record<PublisherPlatform, PublisherExportConfi
     colorSpace: "RGB Standard",
     interiorFileExtension: ".epub",
     coverRequirement: "Front Cover + Separate Spine",
-    supportsHumanFundBadge: true,
     guidelinesUrl: "https://www.draft2digital.com",
     recommendedTrim: "Standard ePub / Print PDF",
   },
@@ -90,7 +84,6 @@ export const PUBLISHER_PLATFORMS: Record<PublisherPlatform, PublisherExportConfi
     colorSpace: "PDF/X-1a:2001",
     interiorFileExtension: ".pdf",
     coverRequirement: "Full Wrap Spread (Back + Spine + Front)",
-    supportsHumanFundBadge: true,
     guidelinesUrl: "https://www.lulu.com",
     recommendedTrim: "6 x 9 in or 5.5 x 8.5 in",
   },
@@ -103,7 +96,6 @@ export const PUBLISHER_PLATFORMS: Record<PublisherPlatform, PublisherExportConfi
     colorSpace: "RGB (Digital) / CMYK Profile (Print)",
     interiorFileExtension: ".pdf",
     coverRequirement: "Full Wrap Spread (Back + Spine + Front)",
-    supportsHumanFundBadge: true,
     guidelinesUrl: "https://tomecrafter.ai",
     recommendedTrim: "6 x 9 in Standard Trade",
   },
@@ -130,9 +122,9 @@ export function calculatePrintSpine(book: Book) {
 
 /**
  * Generates an SVG string representation of the back cover including praise blurb, barcode, ISBN,
- * and the H.U.M.A.N. Society Fund Supporter Logo when active.
+ * and publisher imprint seal.
  */
-export function generateBackCoverSVG(book: Book, isHumanFundActive: boolean): string {
+export function generateBackCoverSVG(book: Book): string {
   const spine = calculatePrintSpine(book);
   const isbn = book.publishingKit?.isbn || "978-1-95482-104-9";
   const hook = book.publishingKit?.salesBlurb?.hook || "AN UNFORGETTABLE JOURNEY BEYOND THE HORIZON";
@@ -143,10 +135,6 @@ export function generateBackCoverSVG(book: Book, isHumanFundActive: boolean): st
     <linearGradient id="backGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#141416"/>
       <stop offset="100%" stop-color="#070709"/>
-    </linearGradient>
-    <linearGradient id="humanEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#047857"/>
     </linearGradient>
   </defs>
 
@@ -174,42 +162,10 @@ export function generateBackCoverSVG(book: Book, isHumanFundActive: boolean): st
   <!-- Divider Line -->
   <line x1="50" y1="600" x2="550" y2="600" stroke="#3f3f46" stroke-width="1" stroke-dasharray="4 4"/>
 
-  ${
-    isHumanFundActive
-      ? `<!-- H.U.M.A.N. Society Fund Verified Seal & Logo Section -->
-  <g transform="translate(50, 620)">
-    <rect width="500" height="110" rx="12" fill="#061a12" stroke="#10b981" stroke-width="1.5"/>
-    
-    <!-- Vector Hexagon Emblem -->
-    <g transform="translate(20, 15)">
-      <path d="M40 5 L70 22 L70 58 L40 75 L10 58 L10 22 Z" fill="#0b2e20" stroke="#34d399" stroke-width="2"/>
-      <circle cx="40" cy="5" r="3" fill="#6ee7b7"/>
-      <circle cx="70" cy="22" r="3" fill="#6ee7b7"/>
-      <circle cx="70" cy="58" r="3" fill="#6ee7b7"/>
-      <circle cx="40" cy="75" r="3" fill="#6ee7b7"/>
-      <circle cx="10" cy="58" r="3" fill="#6ee7b7"/>
-      <circle cx="10" cy="22" r="3" fill="#6ee7b7"/>
-      <!-- Fingerprint center -->
-      <path d="M40 25 C34 25 30 30 30 36 C30 42 34 47 40 47 C46 47 50 42 50 36 C50 30 46 25 40 25 Z" stroke="#34d399" stroke-width="1.8" fill="none"/>
-      <path d="M40 30 C37 30 35 32 35 36 C35 40 37 42 40 42 C43 42 45 40 45 36" stroke="#a7f3d0" stroke-width="1.5" fill="none"/>
-      <text x="40" y="65" text-anchor="middle" fill="#34d399" font-size="9" font-family="sans-serif" font-weight="bold" letter-spacing="1">HUMAN</text>
-    </g>
-
-    <!-- Fund Description Text -->
-    <text x="110" y="32" fill="#34d399" font-size="13" font-family="sans-serif" font-weight="bold" letter-spacing="0.5">THE H.U.M.A.N. SOCIETY FUND</text>
-    <text x="110" y="52" fill="#ecfdf5" font-size="11" font-family="sans-serif" font-weight="600">50% Author Royalty Supporter Certified</text>
-    <text x="110" y="70" fill="#a7f3d0" font-size="9.5" font-family="sans-serif">50% of the author's royalties from this book are allocated directly to fund</text>
-    <text x="110" y="85" fill="#a7f3d0" font-size="9.5" font-family="sans-serif">human creator rights, cleanroom protections, and artist micro-royalties.</text>
-    
-    <!-- Verified Badge -->
-    <rect x="380" y="15" width="105" height="24" rx="12" fill="#047857" stroke="#34d399" stroke-width="1"/>
-    <text x="432" y="31" text-anchor="middle" fill="#ffffff" font-size="9" font-family="monospace" font-weight="bold">✓ 50% FUND</text>
-  </g>`
-      : `<!-- Standard Publisher Seal -->
+  <!-- Standard Publisher Seal -->
   <g transform="translate(50, 640)">
     <text x="250" y="40" text-anchor="middle" fill="#a1a1aa" font-size="12" font-family="sans-serif">Published by ${book.publishingKit?.publisherImprint || "Aether & Iron Press"}</text>
-  </g>`
-  }
+  </g>
 
   <!-- Bottom Barcode & ISBN Area -->
   <g transform="translate(50, 750)">
@@ -232,12 +188,6 @@ export function generateBackCoverSVG(book: Book, isHumanFundActive: boolean): st
  * Builds printable HTML document for PDF generation and combined export
  */
 export async function generatePrintableManuscriptHTML(book: Book, publisher: PublisherPlatform): Promise<string> {
-  const isHumanFundActive = Boolean(
-    book.originalityReport?.humanSocietyFundActive ||
-    book.formattingSettings?.humanFundPledgeActive ||
-    book.formattingSettings?.showHumanLogoOnBackCover
-  );
-
   const c2paResult = await finalizeManuscriptExport(book, {
     title: book.title,
     author: book.author,
@@ -254,7 +204,6 @@ export async function generatePrintableManuscriptHTML(book: Book, publisher: Pub
     <meta name="c2pa-manifest-hash" content="${c2paResult.manifestHash}" />
     <meta name="c2pa-fairly-trained-id" content="${c2paResult.fairlyTrainedId}" />
     <meta name="c2pa-claim-generator" content="${c2paResult.claimGenerator}" />
-    <meta name="c2pa-human-society-fund" content="${isHumanFundActive ? "50% Royalties Pledged" : "Standard"}" />
     <style>
       @page {
         size: 6in 9in;
@@ -294,18 +243,6 @@ export async function generatePrintableManuscriptHTML(book: Book, publisher: Pub
         font-size: 8.5pt;
         line-height: 1.6;
         color: #333333;
-      }
-      .human-fund-seal-box {
-        margin-top: 20px;
-        padding: 12px 16px;
-        border: 1px solid #10b981;
-        background: #f0fdf4;
-        border-radius: 6px;
-        color: #064e3b;
-        font-family: sans-serif;
-      }
-      .human-fund-seal-box strong {
-        color: #047857;
       }
 
       /* Full Title Page */
@@ -459,15 +396,6 @@ export async function generatePrintableManuscriptHTML(book: Book, publisher: Pub
       <p style="text-indent:0; margin-top:8px;">Publisher Imprint: ${book.publishingKit?.publisherImprint || "Aether & Iron Press"}</p>
       <p style="text-indent:0;">ISBN: ${book.publishingKit?.isbn || "978-1-95482-104-9"}</p>
       <p style="text-indent:0;">Target Format: ${publisherMeta.targetFormat} • Trim: 6 x 9 in</p>
-      
-      ${
-        isHumanFundActive
-          ? `<div class="human-fund-seal-box">
-              <strong>🌿 The H.U.M.A.N. Society Fund Verified Supporter</strong><br/>
-              The author of this work has pledged <strong>50% of all royalties</strong> to The H.U.M.A.N. Society Fund, advancing ethical artificial intelligence standards, human artist compensation, and cleanroom attribution protocols.
-            </div>`
-          : ""
-      }
 
       <div class="c2pa-provenance-banner">
         🔒 Cryptographic C2PA JUMBF Manifest Injected • Fairly Trained Standard (${c2paResult.fairlyTrainedId})<br/>
@@ -564,17 +492,6 @@ export async function generatePrintableManuscriptHTML(book: Book, publisher: Pub
              </p>`
           : ""
       }
-
-      ${
-        isHumanFundActive
-          ? `<div class="human-fund-seal-box" style="margin-top:40px;">
-              <h3 style="margin:0 0 6px 0; font-size:12pt;">The H.U.M.A.N. Society Fund Pledge</h3>
-              <p style="text-indent:0; font-size:9.5pt; line-height:1.5;">
-                This book proudly contributes <strong>50% of author royalties</strong> to The H.U.M.A.N. Society Fund. Your readership directly supports ethical compensation models for creative minds in the age of artificial intelligence.
-              </p>
-             </div>`
-          : ""
-      }
     </div>
 
     <script>
@@ -595,7 +512,7 @@ export async function generatePrintableManuscriptHTML(book: Book, publisher: Pub
  * Creates a comprehensive multi-file ZIP bundle for the selected publisher platform:
  * - Interior Manuscript HTML / PDF source
  * - Front Cover Image
- * - Back Cover Artwork with H.U.M.A.N. Society Fund Logo
+ * - Back Cover Artwork
  * - Full Wrap Spine Spread calculations
  * - In-Chapter Illustrations folder
  * - Publisher Upload Specification Manifest JSON
@@ -604,11 +521,6 @@ export async function generatePrintableManuscriptHTML(book: Book, publisher: Pub
 export async function createPublisherPackageZip(book: Book, publisher: PublisherPlatform): Promise<Blob> {
   const zip = new JSZip();
   const spine = calculatePrintSpine(book);
-  const isHumanFundActive = Boolean(
-    book.originalityReport?.humanSocietyFundActive ||
-    book.formattingSettings?.humanFundPledgeActive ||
-    book.formattingSettings?.showHumanLogoOnBackCover
-  );
 
   const publisherMeta = PUBLISHER_PLATFORMS[publisher] || PUBLISHER_PLATFORMS.universal_pdf;
   const safeTitle = book.title.replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -617,8 +529,8 @@ export async function createPublisherPackageZip(book: Book, publisher: Publisher
   const interiorHtml = await generatePrintableManuscriptHTML(book, publisher);
   zip.file(`${safeTitle}_Interior_Manuscript_${publisher.toUpperCase()}.html`, interiorHtml);
 
-  // 2. Back Cover Artwork SVG with H.U.M.A.N. Fund Logo
-  const backCoverSvg = generateBackCoverSVG(book, isHumanFundActive);
+  // 2. Back Cover Artwork SVG
+  const backCoverSvg = generateBackCoverSVG(book);
   zip.file(`${safeTitle}_Back_Cover_Wrap_${publisher.toUpperCase()}.svg`, backCoverSvg);
 
   // 3. Publisher-Specific Manifest & Upload Configuration JSON
@@ -655,18 +567,10 @@ export async function createPublisherPackageZip(book: Book, publisher: Publisher
       spineWidthMm: spine.spineWidthMm,
       paperStock: "50# White Paper (Standard PPI 444)",
     },
-    humanSocietyFundStatus: {
-      pledgeActive: isHumanFundActive,
-      royaltyAllocationPercent: isHumanFundActive ? 50 : 0,
-      backCoverEmblemApplied: isHumanFundActive,
-      fundDescription: isHumanFundActive
-        ? "50% of the author's royalties are dedicated to The H.U.M.A.N. Society Fund for creator rights and ethical AI transparency."
-        : "Standard Author Allocation",
-    },
     c2paProvenance: {
       fairlyTrainedId: "FT-ETHIC-TOMECRAFTER-2026",
       manifestHash: "0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b",
-      covenant: "Zero-Copyleft Human Craft Attestation & Cleanroom Vault",
+      covenant: "Zero-Copyleft Author Craft Attestation & Cleanroom Vault",
     },
   };
 
@@ -688,10 +592,8 @@ Spine Width: ${spine.spineWidthInches} inches (${spine.spineWidthMm} mm)
 ISBN: ${book.publishingKit?.isbn || "978-1-95482-104-9"}
 
 --------------------------------------------------------------------------------
-H.U.M.A.N. SOCIETY FUND STATUS:
+PROVENANCE & INTEGRITY:
 --------------------------------------------------------------------------------
-50% Author Royalty Pledge: ${isHumanFundActive ? "ACTIVE (50% Allocated)" : "INACTIVE"}
-Back Cover Logo Applied: ${isHumanFundActive ? "YES (Official Verified Emblem Attached)" : "NO"}
 Ethical Cleanroom ID: FT-ETHIC-TOMECRAFTER-2026
 C2PA Provenance Hash: 0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b
 
@@ -703,7 +605,7 @@ STEP-BY-STEP UPLOAD CHECKLIST FOR ${publisherMeta.name}:
 3. Paste the Sales Blurb from 00_Publisher_Upload_Manifest.json into the book description.
 4. Input the 7 Keywords and 3 BISAC Categories provided in the manifest.
 5. Upload the interior manuscript file (${safeTitle}_Interior_Manuscript_${publisher.toUpperCase()}.html / converted to PDF).
-6. Upload the Full Wrap Cover Spread (Front Art + ${spine.spineWidthInches}" Spine + Back Cover with ${isHumanFundActive ? "H.U.M.A.N. Fund Logo" : "Standard Barcode"}).
+6. Upload the Full Wrap Cover Spread (Front Art + ${spine.spineWidthInches}" Spine + Back Cover with Barcode).
 7. Set retail pricing (eBook: $${book.publishingKit?.pricingRecommendations?.ebook || 4.99}, Paperback: $${book.publishingKit?.pricingRecommendations?.paperback || 16.99}).
 8. Approve digital proof and publish!
 

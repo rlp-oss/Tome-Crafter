@@ -170,7 +170,7 @@ export const SubscriptionManagerTab: React.FC<SubscriptionManagerTabProps> = ({
               </span>
               <span className="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold flex items-center space-x-1.5">
                 <Coins className="w-3.5 h-3.5 text-emerald-400" />
-                <span>The H.U.M.A.N. 50% Fund Protocol</span>
+                <span>50% Creator Fund Protocol</span>
               </span>
             </div>
 
@@ -178,7 +178,7 @@ export const SubscriptionManagerTab: React.FC<SubscriptionManagerTabProps> = ({
               Your Workspace Plan & Generation Quota
             </h1>
             <p className="text-xs sm:text-sm text-stone-300 max-w-3xl leading-relaxed">
-              Competitive generation limits with no artificial throttling. Choose a base tier or customize your workflow by selecting individual modular add-on tabs. Exactly 50% of every dollar is automatically allocated to the H.U.M.A.N. Stripe Connect Creator Fund.
+              Competitive generation limits with no artificial throttling. Choose a base tier or customize your workflow by selecting individual modular add-on tabs. Exactly 50% of every subscription is automatically allocated to the Creator Fund.
             </p>
           </div>
 

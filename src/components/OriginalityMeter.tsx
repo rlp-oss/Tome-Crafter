@@ -73,7 +73,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
         originalityScore: 100,
         status: "Completed (Stripe Sandbox)",
         txHash: "0x7f4e8b919a23c4d5",
-        badgeCertificationId: `HUMAN-CERT-100-${book.author.toUpperCase().replace(/\s+/g, "_")}`,
+        badgeCertificationId: `CERT-100-${book.author.toUpperCase().replace(/\s+/g, "_")}`,
       },
     ],
     breakdown: {
@@ -83,7 +83,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
       referencedTextPercent: 0,
     },
     analysisNotes:
-      "100% Originality Verified. High lexical diversity, authentic human author voice, zero uncredited homages. Registered as a Copyrighted Author (AI-Assisted) entitled to 100% direct royalties through H.U.M.A.N. Badge cleanroom vault.",
+      "100% Originality Verified. High lexical diversity, authentic author voice, zero uncredited homages. Registered as a Copyrighted Author entitled to 100% direct royalties through the cleanroom vault.",
     lastAuditedAt: new Date().toISOString(),
   };
 
@@ -141,7 +141,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
     }
   };
 
-  // Submit Micro-Royalties through H.U.M.A.N. Badge & Stripe Sandbox
+  // Submit Micro-Royalties through Cleanroom Attribution & Stripe Sandbox
   const handleSubmitMicroRoyalties = async () => {
     if (payoutPoolAmount <= 0) return;
     setIsSubmittingPayout(true);
@@ -210,7 +210,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
       copyrightStatus: "Split Multi-Author Royalty Attribution",
       humanBadgeRoyaltyTier: "Cleanroom Multi-Attribution (Micro-Royalty Split)",
       taggedAuthors: updatedAuthors,
-      analysisNotes: `Multi-author attribution active. ${totalTaggedShare}% allocated to ${updatedAuthors.length} tagged author names. Micro-royalties routed via H.U.M.A.N. Badge.`,
+      analysisNotes: `Multi-author attribution active. ${totalTaggedShare}% allocated to ${updatedAuthors.length} tagged author names. Micro-royalties routed via provenance ledger.`,
       breakdown: {
         ...report.breakdown,
         stylisticHomageSimilarity: Math.round(totalTaggedShare * 0.7),
@@ -243,14 +243,14 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
       authorSharePercent: newScore,
       is100PercentOriginal: isNow100,
       copyrightStatus: isNow100
-        ? "Certified 100% Original (AI-Assisted Human Author)"
+        ? "Certified 100% Original (AI-Assisted Author)"
         : "Split Multi-Author Royalty Attribution",
       humanBadgeRoyaltyTier: isNow100
         ? "Gold Standard (100% Direct Author Payout)"
         : "Cleanroom Multi-Attribution (Micro-Royalty Split)",
       taggedAuthors: updatedAuthors,
       analysisNotes: isNow100
-        ? "100% Originality Restored. Author holds 100% exclusive copyright and full H.U.M.A.N. Badge direct royalty entitlement."
+        ? "100% Originality Restored. Author holds 100% exclusive copyright and direct royalty entitlement."
         : `Attribution updated. ${totalTaggedShare}% allocated to tagged authors.`,
     };
 
@@ -300,7 +300,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
           <div>
             <div className="flex items-center space-x-2">
               <h2 className="text-lg font-serif font-bold text-stone-100">
-                Originality Meter & H.U.M.A.N. Royalty Console
+                Originality Meter & Author Royalty Console
               </h2>
               <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border ${
                 is100
@@ -311,7 +311,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
               </span>
             </div>
             <p className="text-xs text-stone-400">
-              C2PA Cleanroom Provenance • Automated Micro-Royalty Routing via H.U.M.A.N. Ethical Badge
+              C2PA Cleanroom Provenance • Automated Micro-Royalty Routing & Attribution Ledger
             </p>
           </div>
         </div>
@@ -433,7 +433,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
                   <span className="text-emerald-400 font-bold text-sm">100% to Primary Author</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-stone-900/90 border border-stone-800">
-                  <span className="text-[10px] font-mono text-stone-400 block">H.U.M.A.N. Badge Status:</span>
+                  <span className="text-[10px] font-mono text-stone-400 block">Certification Status:</span>
                   <span className="text-amber-300 font-bold text-sm">Gold Tier Direct Vault</span>
                 </div>
               </div>
@@ -457,7 +457,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
               <p className="text-xs text-stone-300 leading-relaxed font-sans">
                 Meter reads <span className="font-bold text-emerald-300">{report.score}%</span>. The primary author retains{" "}
                 <span className="font-bold text-white">{report.score}%</span> credit, and the remaining{" "}
-                <span className="font-bold text-emerald-400">{100 - report.score}%</span> is automatically assigned to tagged authors / inspirations to submit micro-royalties through the H.U.M.A.N. Badge system.
+                <span className="font-bold text-emerald-400">{100 - report.score}%</span> is automatically assigned to tagged authors / inspirations to submit micro-royalties through the cleanroom ledger system.
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs pt-1">
                 <div className="p-2.5 rounded-xl bg-stone-900/90 border border-stone-800">
@@ -478,75 +478,6 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
               </div>
             </div>
           )}
-
-          {/* H.U.M.A.N. SOCIETY FUND 50% AUTHOR ROYALTY PLEDGE CARD */}
-          <div className={`p-4 rounded-2xl border transition-all ${
-            report.humanSocietyFundActive
-              ? "bg-emerald-950/70 border-emerald-500/60 shadow-lg shadow-emerald-950/40"
-              : "bg-stone-950 border-stone-800 hover:border-stone-700"
-          }`}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <div className={`p-2 rounded-xl border ${
-                  report.humanSocietyFundActive
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                    : "bg-stone-900 text-stone-400 border-stone-800"
-                }`}>
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="font-serif font-bold text-sm text-stone-100">
-                      The H.U.M.A.N. Society Fund (50% Royalty Pledge)
-                    </span>
-                    {report.humanSocietyFundActive && (
-                      <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                        ✓ ACTIVE • LOGO ON BACK COVER
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-stone-400 leading-snug max-w-lg">
-                    Pledge 50% of the author's royalties back into the H.U.M.A.N. Society Fund to defend creator rights and ethical cleanroom covenants. Applies the verified <strong className="text-emerald-300">H.U.M.A.N. Logo to the back cover</strong> of the book.
-                  </p>
-                </div>
-              </div>
-
-              {/* Toggle Switch Button */}
-              <button
-                onClick={() => {
-                  const nextState = !report.humanSocietyFundActive;
-                  const updatedReport: OriginalityReport = {
-                    ...report,
-                    humanSocietyFundActive: nextState,
-                    humanSocietyFundPercent: 50,
-                    showHumanLogoOnBackCover: nextState,
-                    humanSocietyFundPledgedAt: nextState ? new Date().toISOString() : undefined,
-                  };
-                  onUpdateBook({
-                    ...book,
-                    originalityReport: updatedReport,
-                    formattingSettings: {
-                      ...(book.formattingSettings || {} as any),
-                      showHumanLogoOnBackCover: nextState,
-                      humanFundPledgeActive: nextState,
-                    },
-                    updatedAt: new Date().toISOString(),
-                  });
-                }}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  report.humanSocietyFundActive ? "bg-emerald-500" : "bg-stone-800"
-                }`}
-                title={report.humanSocietyFundActive ? "Disable 50% fund pledge" : "Enable 50% fund pledge"}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    report.humanSocietyFundActive ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
 
           {/* Lexical Voice Breakdown */}
           <div className="p-4 rounded-xl bg-stone-950 border border-stone-800 space-y-2">
@@ -667,7 +598,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
         {/* Tagged Authors List */}
         {report.taggedAuthors.length === 0 ? (
           <div className="p-4 rounded-xl bg-stone-950 border border-stone-800 text-center text-stone-500 text-xs italic">
-            No external authors tagged. 100% of royalties are directed to {book.author}. Tagging an author or literary homage will allocate micro-royalties through the H.U.M.A.N. Badge cleanroom.
+            No external authors tagged. 100% of royalties are directed to {book.author}. Tagging an author or literary homage will allocate micro-royalties through the attribution ledger.
           </div>
         ) : (
           <div className="space-y-2">
@@ -721,7 +652,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
           <div className="flex items-center space-x-2 text-amber-400">
             <DollarSign className="w-4 h-4" />
             <h3 className="font-serif font-bold text-sm text-stone-100">
-              Submit Micro-Royalties via H.U.M.A.N. Badge Vault
+              Submit Micro-Royalties via Cleanroom Vault
             </h3>
           </div>
           <span className="text-[10px] font-mono text-stone-400">
@@ -756,7 +687,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
               {isSubmittingPayout ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Submitting to H.U.M.A.N. Vault...</span>
+                  <span>Submitting to Cleanroom Vault...</span>
                 </>
               ) : (
                 <>
@@ -783,7 +714,7 @@ export const OriginalityMeter: React.FC<OriginalityMeterProps> = ({
         {report.recentTransactions && report.recentTransactions.length > 0 && (
           <div className="space-y-2 pt-2">
             <div className="flex items-center justify-between text-[10px] font-mono uppercase text-stone-400 font-bold">
-              <span>Recent H.U.M.A.N. Ledger Payouts</span>
+              <span>Recent Royalty Ledger Payouts</span>
               <span>Total Dispatched: ${(report.totalMicroRoyaltiesSubmitted || 0).toFixed(2)}</span>
             </div>
             <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1 scrollbar-thin">

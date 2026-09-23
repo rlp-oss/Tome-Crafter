@@ -9,7 +9,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   storeName: "The Literary Forge & Emporium",
   authorSlug: "cody-germain",
   tagline: "Official Signed Hardcovers, Luxury Editions & Exclusive Bookish Merchandise",
-  bioSnippet: "Direct from the author's personal study. Every physical book is hand-signed and certified with The H.U.M.A.N Initiative 50% Creator Fund guarantee.",
+  bioSnippet: "Direct from the author's personal study. Every physical book is hand-signed and certified with the 50% Creator Fund guarantee.",
   bannerImageUrl: "https://images.unsplash.com/photo-1507842229451-79b1be886a29?auto=format&fit=crop&w=1600&q=80",
   logoImageUrl: "",
   currency: "USD",

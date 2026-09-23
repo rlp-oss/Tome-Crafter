@@ -281,8 +281,6 @@ export interface FormattingSettings {
   authorBio: string;
   newsletterLink: string;
   acknowledgments: string;
-  showHumanLogoOnBackCover?: boolean;
-  humanFundPledgeActive?: boolean;
 }
 
 export type PublisherPlatform =
@@ -304,7 +302,6 @@ export interface PublisherExportConfig {
   colorSpace: "RGB (Digital) / CMYK Profile (Print)" | "CMYK SWOP (Ingram 300DPI)" | "RGB Standard" | "PDF/X-1a:2001";
   interiorFileExtension: ".pdf" | ".epub" | ".docx";
   coverRequirement: "Full Wrap Spread (Back + Spine + Front)" | "Front Cover 300DPI" | "Front Cover + Separate Spine";
-  supportsHumanFundBadge: boolean;
   guidelinesUrl: string;
   recommendedTrim: string;
 }
@@ -338,17 +335,14 @@ export interface MicroRoyaltyTransaction {
 export interface OriginalityReport {
   score: number; // 0 - 100
   authorSharePercent: number; // e.g. 100 if score == 100, or score if split
-  copyrightStatus: "Certified 100% Original (AI-Assisted Human Author)" | "Split Multi-Author Royalty Attribution";
+  copyrightStatus: "Certified 100% Original (AI-Assisted Human Author)" | "Certified 100% Original (AI-Assisted Author)" | "Split Multi-Author Royalty Attribution";
   c2paManifestHash: string;
-  humanBadgeRoyaltyTier: "Gold Standard (100% Direct Author Payout)" | "Cleanroom Multi-Attribution (Micro-Royalty Split)";
+  humanBadgeRoyaltyTier?: "Gold Standard (100% Direct Author Payout)" | "Cleanroom Multi-Attribution (Micro-Royalty Split)";
+  badgeRoyaltyTier?: "Gold Standard (100% Direct Author Payout)" | "Cleanroom Multi-Attribution (Micro-Royalty Split)";
   is100PercentOriginal: boolean;
   totalMicroRoyaltiesSubmitted: number;
   taggedAuthors: TaggedAuthorRoyalty[];
   recentTransactions: MicroRoyaltyTransaction[];
-  humanSocietyFundActive?: boolean; // 50% Author Royalty to H.U.M.A.N. Society Fund
-  humanSocietyFundPercent?: number; // 50
-  humanSocietyFundPledgedAt?: string;
-  showHumanLogoOnBackCover?: boolean;
   breakdown: {
     originalHumanVoice: number; // percentage
     aiSynthesisNovelty: number; // percentage
@@ -631,7 +625,6 @@ export interface AppLogoRegistry {
   ForgeOS?: string;
   "RLM Pro Studio"?: string;
   "RL Easy Flow"?: string;
-  HumanInitiative?: string;
   [key: string]: string | undefined;
 }
 
@@ -873,7 +866,7 @@ export interface StoreProduct {
     isbn?: string;
     shippingEstimateDays?: string; // "2-4 business days"
   };
-  royaltyContributionPercent: number; // e.g. 50 (%) to H.U.M.A.N. Fund
+  royaltyContributionPercent: number; // e.g. 50 (%) Creator Fund
   createdAt: string;
   updatedAt: string;
 }
@@ -886,7 +879,7 @@ export interface StoreStripeConnectConfig {
   payoutsEnabled: boolean;
   country: string;
   defaultCurrency: string;
-  fundSplitActive: boolean; // 50% H.U.M.A.N. Fund split
+  fundSplitActive: boolean; // 50% Creator Fund split
   fundSplitPercent: 50;
   testMode: boolean;
   lastPayoutAmount?: number;

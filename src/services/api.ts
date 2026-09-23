@@ -400,7 +400,7 @@ export const apiService = {
     return res.text;
   },
 
-  // Audit Originality Meter & H.U.M.A.N. Ethical Attribution
+  // Audit Originality Meter & Author Ethical Attribution
   async auditOriginality(params: {
     title: string;
     author: string;
@@ -420,7 +420,7 @@ export const apiService = {
     return res.json();
   },
 
-  // Submit Micro-Royalties via H.U.M.A.N. Badge & Stripe Sandbox
+  // Submit Micro-Royalties via Cleanroom Vault & Stripe Sandbox
   async submitMicroRoyalties(params: {
     bookTitle: string;
     authorName: string;

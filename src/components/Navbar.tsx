@@ -26,7 +26,6 @@ import {
   Headphones,
 } from "lucide-react";
 import { Book } from "../types";
-import { HumanEthicalBadge } from "./HumanEthicalBadge";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 import { AutoSaveIndicator, SaveStatus } from "./AutoSaveIndicator";
 
@@ -116,7 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div
             onClick={onOpenLandingPage}
             className={`flex items-center space-x-3 shrink-0 ${onOpenLandingPage ? "cursor-pointer group" : ""}`}
-            title={onOpenLandingPage ? "View TomeCrafter Landing Page & H.U.M.A.N. Info" : undefined}
+            title={onOpenLandingPage ? "View TomeCrafter Studio Overview" : undefined}
           >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-900/30 text-stone-950 font-serif font-bold text-xl group-hover:scale-105 transition-transform">
               𝔗
@@ -241,27 +240,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               compact={true}
             />
 
-            {/* H.U.M.A.N. Ethical Badge in Header on large screens */}
-            <div className="hidden xl:block">
-              <HumanEthicalBadge
-                appId="tomecrafter-ai-book-studio"
-                appName="Tome Crafter"
-                cleanroomId="FT-ETHIC-TOMECRAFTER-2026"
-                c2paManifestHash={activeBook.originalityReport?.c2paManifestHash || "0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b"}
-                originalityScore={activeBook.originalityReport?.score ?? 100}
-                authorName={activeBook.author}
-                taggedAuthorsCount={activeBook.originalityReport?.taggedAuthors?.length ?? 0}
-                onOpenOriginalityConsole={() => onSelectTab("publishing")}
-                theme="natural-olive"
-              />
-            </div>
-
             {/* Landing Page Overview Link */}
             {onOpenLandingPage && (
               <button
                 onClick={onOpenLandingPage}
                 className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-700 text-xs font-medium transition-colors"
-                title="View TomeCrafter Landing Page & H.U.M.A.N. Info"
+                title="View TomeCrafter Studio Overview"
               >
                 <BookOpen className="w-3.5 h-3.5 text-amber-400" />
                 <span className="hidden sm:inline">Overview</span>

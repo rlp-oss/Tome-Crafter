@@ -52,50 +52,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
   const [lastManifestNotice, setLastManifestNotice] = useState<string | null>(null);
 
   const spine = calculatePrintSpine(book);
-  const isHumanFundActive = Boolean(
-    book.originalityReport?.humanSocietyFundActive ||
-    book.formattingSettings?.humanFundPledgeActive ||
-    book.formattingSettings?.showHumanLogoOnBackCover
-  );
-
   const currentPlatformConfig = PUBLISHER_PLATFORMS[selectedPlatform] || PUBLISHER_PLATFORMS.amazon_kdp;
-
-  // Toggle H.U.M.A.N. Fund 50% Royalties & Logo
-  const handleToggleHumanFund = () => {
-    const nextState = !isHumanFundActive;
-    const updatedReport: OriginalityReport = {
-      ...(book.originalityReport || ({} as any)),
-      score: book.originalityReport?.score ?? 100,
-      taggedAuthors: book.originalityReport?.taggedAuthors || [],
-      cleanroomVerified: true,
-      c2paManifestHash: book.originalityReport?.c2paManifestHash || "0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b",
-      breakdown: book.originalityReport?.breakdown || {
-        originalHumanVoice: 85,
-        aiSynthesisNovelty: 10,
-        stylisticHomageSimilarity: 5,
-        referencedTextPercent: 0,
-      },
-      humanSocietyFundActive: nextState,
-      humanSocietyFundPercent: 50,
-      showHumanLogoOnBackCover: nextState,
-      humanSocietyFundPledgedAt: nextState ? new Date().toISOString() : undefined,
-    };
-
-    const updatedBook: Book = {
-      ...book,
-      originalityReport: updatedReport,
-      formattingSettings: {
-        ...(book.formattingSettings || ({} as any)),
-        showHumanLogoOnBackCover: nextState,
-        humanFundPledgeActive: nextState,
-      },
-      updatedAt: new Date().toISOString(),
-    };
-
-    if (onUpdateBook) {
-      onUpdateBook(updatedBook);
-    }
-  };
 
   // Combine Book Art and PDF into Download Package (.zip)
   const handleDownloadPublisherPackage = async () => {
@@ -103,7 +60,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
     setZipProgress("Initializing C2PA manifest & packaging assets...");
 
     try {
-      setZipProgress("Rendering typeset manuscript & back cover with H.U.M.A.N. seal...");
+      setZipProgress("Rendering typeset manuscript & back cover package...");
       const zipBlob = await createPublisherPackageZip(book, selectedPlatform);
       
       setZipProgress("Finalizing compressed package (.zip)...");
@@ -118,7 +75,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
       URL.revokeObjectURL(url);
 
       setLastManifestNotice(
-        `Successfully bundled ${currentPlatformConfig.name} package with art, PDF manuscript, and H.U.M.A.N. provenance.`
+        `Successfully bundled ${currentPlatformConfig.name} package with art, PDF manuscript, and verified provenance.`
       );
     } catch (err: any) {
       alert("Failed to bundle publisher package: " + err.message);
@@ -162,11 +119,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
 
     if (book.formattingSettings?.authorBio) {
       md += `## About the Author\n\n${book.formattingSettings.authorBio}\n\n`;
-    }
-
-    if (isHumanFundActive) {
-      md += `\n---\n\n### The H.U.M.A.N. Society Fund\n`;
-      md += `*This publication pledges 50% of author net royalties to the H.U.M.A.N. Society Fund to defend creator rights and ethical cleanroom covenants.*\n\n`;
     }
 
     const c2paResult = await finalizeManuscriptExport(md, {
@@ -219,11 +171,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
 
     const exportObject = {
       ...book,
-      humanSocietyFundPledge: {
-        active: isHumanFundActive,
-        sharePercentage: 50,
-        logoAppliedToBackCover: isHumanFundActive,
-      },
       c2paManifest: {
         hash: c2paResult.manifestHash,
         fairlyTrainedId: c2paResult.fairlyTrainedId,
@@ -239,7 +186,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
       `${book.title.replace(/\s+/g, "_")}_TomeCrafter_Archive.json`,
       "application/json"
     );
-    setLastManifestNotice("JSON Project Archive with C2PA and Fund Details Stamped");
+    setLastManifestNotice("JSON Project Archive with C2PA Provenance Stamped");
   };
 
   // Count total illustrations
@@ -279,7 +226,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
           </button>
         </div>
 
-        {/* C2PA Provenance & Ethical Cleanroom Status Bar */}
+        {/* C2PA Provenance & Cleanroom Status Bar */}
         <div className="px-6 py-2.5 bg-[#171f14] border-b border-[#3b4e2d] text-[#c9dfb8] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex items-center space-x-2">
             <Leaf className="w-4 h-4 text-[#8cb86d]" />
@@ -291,14 +238,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
             </span>
           </div>
           <div className="flex items-center space-x-3 text-[11px]">
-            {isHumanFundActive ? (
-              <span className="flex items-center space-x-1 text-emerald-300 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>H.U.M.A.N. Fund 50% Pledge Active (Logo Applied)</span>
-              </span>
-            ) : (
-              <span className="text-stone-400">Standard 100% Author Royalty</span>
-            )}
+            <span className="text-emerald-300 font-medium">Standard Direct Author Royalty • Verified Cleanroom</span>
           </div>
         </div>
 
@@ -349,69 +289,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
           {activeTab === "publisher_bundle" ? (
             /* TAB 1: PUBLISHER BUNDLE & ART COMBINER */
             <div className="space-y-6">
-              {/* Top Banner: 50% Royalties to H.U.M.A.N. Society Fund Toggle Button */}
-              <div className={`p-5 rounded-2xl border transition-all ${
-                isHumanFundActive
-                  ? "bg-gradient-to-r from-emerald-950/90 to-stone-950 border-emerald-500/60 shadow-xl shadow-emerald-950/40"
-                  : "bg-stone-950 border-stone-800 hover:border-stone-700"
-              }`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start space-x-3.5">
-                    <div className={`p-3 rounded-2xl border shrink-0 ${
-                      isHumanFundActive
-                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                        : "bg-stone-900 text-stone-400 border-stone-800"
-                    }`}>
-                      <HeartHandshake className="w-6 h-6" />
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center space-x-2 flex-wrap">
-                        <span className="font-serif font-bold text-sm sm:text-base text-stone-100">
-                          Pledge 50% Author Royalties to The H.U.M.A.N. Society Fund
-                        </span>
-                        {isHumanFundActive && (
-                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                            ✓ EMBLEM ON BACK COVER
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-stone-400 leading-relaxed max-w-2xl">
-                        When enabled, 50% of the author's royalties are directed back into the H.U.M.A.N. Society Fund to defend creator copyrights, fair AI training covenants, and human authorship legal protection. Automatically attaches the verified <strong className="text-emerald-300 font-semibold">H.U.M.A.N. Logo & Certified Seal</strong> to the book's back cover spread and copyright page.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-3 shrink-0 self-end sm:self-center">
-                    <button
-                      onClick={handleToggleHumanFund}
-                      className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 transition-all ${
-                        isHumanFundActive
-                          ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40"
-                          : "bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700"
-                      }`}
-                    >
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>{isHumanFundActive ? "Pledge Active (50%)" : "Pledge 50% Royalties"}</span>
-                    </button>
-
-                    {/* Toggle Switch */}
-                    <button
-                      onClick={handleToggleHumanFund}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        isHumanFundActive ? "bg-emerald-500" : "bg-stone-800"
-                      }`}
-                      title={isHumanFundActive ? "Disable 50% fund pledge" : "Enable 50% fund pledge"}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          isHumanFundActive ? "translate-x-5" : "translate-x-0"
-                        }`}
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
 
               {/* Publisher Platform Selector Grid */}
               <div className="space-y-3">
@@ -530,9 +407,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ book, onClose, onUpdat
                     </div>
                     <div className="flex items-center space-x-2">
                       <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>
-                        Back Cover Spread with Barcode {isHumanFundActive ? "& H.U.M.A.N. Seal" : ""}
-                      </span>
+                      <span>Back Cover Spread with Barcode & Provenance</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

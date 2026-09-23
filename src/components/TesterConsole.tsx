@@ -51,7 +51,7 @@ import {
 
 /**
  * ============================================================================
- * THE H.U.M.A.N INITIATIVE TESTER ONBOARDING & COMMUNICATION CONSOLE
+ * ECOSYSTEM TESTER ONBOARDING & COMMUNICATION CONSOLE
  * Ecosystem Apps: TomeCrafter, ForgeOS, RLM Pro Studio, RL Easy Flow
  * 50% Stripe Connect Fund Routing | Owner-Only Logo Upload Studio
  * ============================================================================
@@ -300,7 +300,7 @@ export const TesterConsole: React.FC = () => {
         app: broadcastApp,
         subject: broadcastSubject,
         content: broadcastContent,
-        adminSender: "The H.U.M.A.N Initiative Console",
+        adminSender: "Ecosystem Console Admin",
       });
 
       if (response.data.success) {
@@ -416,18 +416,18 @@ export const TesterConsole: React.FC = () => {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-stone-950 text-stone-100 p-4 sm:p-6 lg:p-8 space-y-6">
-      {/* Top Banner & The H.U.M.A.N Initiative Header */}
+      {/* Top Banner & Ecosystem Header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-gradient-to-r from-[#101c15] via-stone-900 to-[#122119] border border-emerald-800/60 rounded-2xl p-5 shadow-2xl">
         <div className="flex items-center space-x-4">
           <div className="w-14 h-14 rounded-2xl bg-stone-950 border border-emerald-500/40 flex items-center justify-center p-2 shadow-xl shadow-emerald-950/60 shrink-0">
-            <AppLogo app="HumanInitiative" className="w-full h-full" />
+            <AppLogo app="TomeCrafter" className="w-full h-full" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg sm:text-xl font-serif font-bold text-stone-100 flex items-center gap-2">
-                <span>The H.U.M.A.N Initiative</span>
+                <span>Ecosystem Beta Console</span>
                 <span className="text-xs font-mono text-emerald-400 font-sans font-normal border border-emerald-500/30 px-2 py-0.5 rounded-full bg-emerald-950/50">
-                  Beta Console
+                  Management Hub
                 </span>
               </h1>
               <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold flex items-center space-x-1">
@@ -436,7 +436,7 @@ export const TesterConsole: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-stone-300 mt-1 max-w-3xl leading-relaxed">
-              Powered by The H.U.M.A.N Initiative. Managing the 4 ecosystem apps: <strong className="text-emerald-300">TomeCrafter</strong>, <strong className="text-cyan-300">ForgeOS</strong>, <strong className="text-teal-300">RLM Pro Studio</strong>, and <strong className="text-emerald-300">RL Easy Flow</strong> with 50% subscription routing to the Stripe Connect Fund account.
+              Managing the 4 ecosystem apps: <strong className="text-emerald-300">TomeCrafter</strong>, <strong className="text-cyan-300">ForgeOS</strong>, <strong className="text-teal-300">RLM Pro Studio</strong>, and <strong className="text-emerald-300">RL Easy Flow</strong> with 50% subscription routing to the Stripe Connect Fund account.
             </p>
           </div>
         </div>
@@ -796,7 +796,7 @@ export const TesterConsole: React.FC = () => {
                   <span>Onboard Ecosystem Beta Tester</span>
                 </span>
                 <p className="text-xs text-stone-400 mt-1">
-                  Enrolls candidate into The H.U.M.A.N Initiative registry, assigns permissions across the 4 apps, provisions Stripe sandbox account, and automatically dispatches the welcome email.
+                  Enrolls candidate into ecosystem registry, assigns permissions across the 4 apps, provisions Stripe sandbox account, and automatically dispatches the welcome email.
                 </p>
               </div>
 
@@ -912,7 +912,7 @@ export const TesterConsole: React.FC = () => {
 
               <div className="bg-stone-950 border border-stone-800 rounded-xl p-4 space-y-3 font-sans text-xs">
                 <div className="text-[11px] text-stone-400 border-b border-stone-800 pb-2 flex justify-between">
-                  <span>Subject: <strong>Welcome to The H.U.M.A.N Initiative Beta</strong></span>
+                  <span>Subject: <strong>Welcome to the Ecosystem Beta</strong></span>
                   <span className="text-emerald-400 font-mono text-[10px]">HTML/SMTP</span>
                 </div>
 
@@ -921,7 +921,7 @@ export const TesterConsole: React.FC = () => {
                 </p>
 
                 <p className="text-stone-400 leading-relaxed">
-                  You have been granted official beta testing access to <strong>{selectedApps.join(", ") || "The Ecosystem"}</strong> under The H.U.M.A.N Initiative.
+                  You have been granted official beta testing access to <strong>{selectedApps.join(", ") || "The Ecosystem"}</strong>.
                 </p>
 
                 <div className="p-3 rounded-lg bg-stone-900 border border-stone-800 text-[11px] font-mono space-y-1.5">
@@ -942,7 +942,7 @@ export const TesterConsole: React.FC = () => {
               <div className="bg-emerald-950/20 border border-emerald-500/30 rounded-xl p-3.5 text-[11px] text-emerald-300/90 space-y-1.5">
                 <div className="font-semibold flex items-center space-x-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>The H.U.M.A.N Initiative Standard</span>
+                  <span>Ecosystem Standard</span>
                 </div>
                 <p className="text-stone-400 leading-relaxed">
                   All Stripe Connect transactions and 50% fund transfers execute server-side with zero credentials exposed in client bundles.
@@ -1073,7 +1073,7 @@ export const TesterConsole: React.FC = () => {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. The H.U.M.A.N Initiative Wave 1: 50% Stripe Fund & Studio Suite Live"
+                    placeholder="e.g. Ecosystem Wave 1: 50% Stripe Fund & Studio Suite Live"
                     value={broadcastSubject}
                     onChange={(e) => setBroadcastSubject(e.target.value)}
                     className="w-full bg-stone-950 border border-stone-800 rounded-xl px-3.5 py-2.5 text-xs text-stone-200 focus:outline-none focus:border-emerald-500"
@@ -1156,7 +1156,7 @@ export const TesterConsole: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-serif font-bold text-lg text-stone-100">
-                    The H.U.M.A.N Initiative Stripe Connect Fund
+                    Ecosystem Stripe Connect Creator Fund
                   </h3>
                   <p className="text-xs text-stone-400 font-mono">
                     Target Connected Account:{" "}

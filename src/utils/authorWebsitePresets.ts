@@ -441,7 +441,7 @@ export function generateDefaultAuthorWebsite(book: Book): AuthorWebsiteConfig {
     fontHeading: style.fontHeading,
     fontBody: style.fontBody,
     borderRadius: style.borderRadius,
-    heroHeadline: book.title ? `Step into the Realm of ${book.title}` : "The Official Home of The H.U.M.A.N. Initiative",
+    heroHeadline: book.title ? `Step into the Realm of ${book.title}` : "The Official Home of The Sovereign Author",
     heroSubtitle: book.premise || "A comprehensive roadmap to ethical AI, human provenance, and creator rights in an era of automated synthesis.",
     heroCtaText: "Order on Amazon",
     heroCtaUrl: "#order",
@@ -449,7 +449,7 @@ export function generateDefaultAuthorWebsite(book: Book): AuthorWebsiteConfig {
     heroSecondaryCtaUrl: "#sample",
     featuredBook: {
       id: book.id || "b1",
-      title: book.title || "The H.U.M.A.N. Initiative",
+      title: book.title || "The Sovereign Author",
       subtitle: book.subtitle || "A Roadmap To Ethical AI Evolution",
       coverUrl: book.coverImageUrl || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80",
       tagline: "The definitive blueprint for creator rights and ethical provenance.",
@@ -469,7 +469,7 @@ export function generateDefaultAuthorWebsite(book: Book): AuthorWebsiteConfig {
     allBooks: [
       {
         id: "b1",
-        title: book.title || "The H.U.M.A.N. Initiative",
+        title: book.title || "The Sovereign Author",
         subtitle: book.subtitle || "A Roadmap To Ethical AI Evolution",
         coverUrl: book.coverImageUrl || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80",
         tagline: "The definitive blueprint for creator rights and ethical provenance.",

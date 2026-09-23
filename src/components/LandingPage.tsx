@@ -25,7 +25,6 @@ import {
   Star,
   Check,
 } from "lucide-react";
-import { HumanEthicalBadge } from "./HumanEthicalBadge";
 import { User as FirebaseUser } from "firebase/auth";
 import { signInWithGoogle, logOut } from "../services/firebase";
 
@@ -82,22 +81,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </span>
             </div>
             <p className="text-[10px] text-stone-400 font-mono">
-              Powered by <span className="text-[#a4c988] font-bold">H.U.M.A.N. Badge</span>
+              Autonomous Book Studio
             </p>
           </div>
-        </div>
-
-        {/* Center Live H.U.M.A.N. Badge Indicator */}
-        <div className="hidden md:flex items-center">
-          <HumanEthicalBadge
-            appId="tomecrafter-ai-book-studio"
-            appName="TomeCrafter"
-            cleanroomId="FT-ETHIC-TOMECRAFTER-2026"
-            c2paManifestHash="0x8a92e109ff8b432a76cd1154e2098bca4401889c1048b"
-            originalityScore={100}
-            authorName="Verified Author"
-            theme="natural-olive"
-          />
         </div>
 
         {/* Right Auth & Launch Actions */}
@@ -169,15 +155,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-10 space-y-16">
         {/* Hero Section */}
         <section className="text-center space-y-6 pt-4 max-w-4xl mx-auto">
-          {/* Powered by H.U.M.A.N. Badge Pill */}
-          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-[#1c2217]/90 border border-[#4d633b] text-[#d4e6c3] text-xs font-medium shadow-lg shadow-emerald-950/30 animate-fadeIn">
+          {/* Studio Badge Pill */}
+          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium shadow-lg shadow-amber-950/30 animate-fadeIn">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8cb86d] opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#8cb86d]" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
             </span>
-            <span className="font-semibold tracking-wide">Powered by H.U.M.A.N. Badge</span>
-            <span className="text-[10px] font-mono uppercase bg-[#2d3a24] text-[#a4c988] px-2 py-0.5 rounded-full border border-[#435735]">
-              Ethical AI Standard
+            <span className="font-semibold tracking-wide">Next-Gen Author Architecture</span>
+            <span className="text-[10px] font-mono uppercase bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full border border-amber-500/30">
+              Autonomous Studio
             </span>
           </div>
 
@@ -185,59 +171,52 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif font-bold text-stone-100 tracking-tight leading-[1.15]">
             Sovereign Fiction & Manuscript Studio with{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-amber-300 to-emerald-400">
-              Verifiable Micro-Royalties
+              Autonomous Intelligence
             </span>
           </h1>
 
-          {/* Core Subtitle & Required Badge Directive */}
+          {/* Core Subtitle */}
           <p className="text-base sm:text-lg text-stone-300 leading-relaxed font-sans max-w-3xl mx-auto">
             TomeCrafter is the autonomous AI book creation studio empowering authors to outline, craft, illustrate, typeset, and publish commercial-grade literature.
           </p>
 
-          {/* High-Impact Ethical AI Callout Notice */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#1c2217] via-stone-900 to-stone-950 border-2 border-[#4d633b] shadow-2xl text-left space-y-3 relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-              <ShieldCheck className="w-32 h-32 text-[#8cb86d]" />
-            </div>
-
-            <div className="flex items-center space-x-3 text-[#a4c988]">
-              <div className="p-2 rounded-xl bg-[#2d3a24] border border-[#435735]">
-                <Award className="w-5 h-5 text-[#8cb86d]" />
+          {/* High-Impact Studio Feature Spotlight */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-stone-900 via-stone-900 to-stone-950 border-2 border-stone-800 shadow-2xl text-left space-y-3 relative overflow-hidden">
+            <div className="flex items-center space-x-3 text-amber-400">
+              <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                <Award className="w-5 h-5 text-amber-400" />
               </div>
               <div>
                 <h3 className="font-serif font-bold text-base sm:text-lg text-white">
-                  Ethical AI Provenance & Micro-Royalty Distribution
+                  End-to-End Literary Engineering
                 </h3>
-                <p className="text-xs text-[#a4c988] font-mono">
-                  H.U.M.A.N. Cleanroom Verification Protocol
+                <p className="text-xs text-amber-400/90 font-mono">
+                  Autonomous Outlining • Worldbuilding Codex • Neural Audiobook • KDP Typesetting
                 </p>
               </div>
             </div>
 
             <p className="text-sm sm:text-base text-stone-200 leading-relaxed">
-              <strong className="text-amber-300 font-semibold">
-                Look for the Ethical AI Human badge for verified micro royalty distribution at 40 percent.
-              </strong>{" "}
-              Every manuscript generated or refined within TomeCrafter provides transparent C2PA cryptographic provenance, ensuring authors, lore architects, and attributed literary influences receive automated, verifiable micro-royalty payouts.
+              TomeCrafter gives authors an uncompromised full-stack workstation. Craft deep narrative lore, generate high-fidelity cover art, master synchronized audiobooks, and export production-ready print wraps directly to Amazon KDP and IngramSpark.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
               <div className="p-3 rounded-xl bg-stone-950/80 border border-stone-800 flex items-start space-x-2">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span className="text-xs text-stone-300">
-                  <strong>40% Micro-Royalty Pool:</strong> Verifiable splits distributed to tagged contributors & influences.
+                  <strong>Multimodal Creation:</strong> Prose writing, character lore codex, and 300 DPI typesetting.
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-stone-950/80 border border-stone-800 flex items-start space-x-2">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span className="text-xs text-stone-300">
-                  <strong>100% Originality Protection:</strong> Autonomous copyright certification for primary human authors.
+                  <strong>Full Audio Mastering:</strong> Studio narration, interactive waveforms, and multi-format exports.
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-stone-950/80 border border-stone-800 flex items-start space-x-2">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span className="text-xs text-stone-300">
-                  <strong>Zero-Copyleft Guarantee:</strong> Private, encrypted cleanroom vaults protecting author IP.
+                  <strong>100% Author Sovereignty:</strong> Private data storage, cleanroom vaults, and zero platform locks.
                 </span>
               </div>
             </div>
@@ -311,54 +290,54 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </p>
         </section>
 
-        {/* The H.U.M.A.N. Badge & 40% Micro-Royalty Distribution Explainer */}
+        {/* Core Studio Architecture */}
         <section className="space-y-6">
           <div className="text-center space-y-2">
             <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-100">
-              The H.U.M.A.N. Ethical AI Standard & 40% Micro-Royalty System
+              The Sovereign Author Workflow
             </h2>
             <p className="text-xs sm:text-sm text-stone-400 max-w-2xl mx-auto">
-              How the natural-olive badge protects your copyright and guarantees fair compensation across the creative pipeline.
+              How TomeCrafter accelerates your writing from raw premise to global distribution.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Card 1: Look for the Badge */}
-            <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 shadow-lg hover:border-[#4d633b] transition-all">
-              <div className="w-10 h-10 rounded-xl bg-[#2d3a24] text-[#a4c988] border border-[#435735] flex items-center justify-center font-bold">
+            {/* Card 1 */}
+            <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 shadow-lg hover:border-amber-500/40 transition-all">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center font-bold">
                 01
               </div>
               <h3 className="text-base font-serif font-bold text-stone-100">
-                1. Look for the Ethical AI Badge
+                1. Architectural Outlining & Codex
               </h3>
               <p className="text-xs text-stone-400 leading-relaxed">
-                Look for the natural-olive glowing pill in the header and manuscript editor. Clicking the badge reveals your live C2PA manifest hash, cleanroom ID, and real-time originality audit rating.
+                Structure multi-act arcs, define faction politics, and track character profiles with persistent lore context that grounds every scene.
               </p>
             </div>
 
-            {/* Card 2: 40% Verified Micro-Royalties */}
-            <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 shadow-lg hover:border-amber-500/40 transition-all">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center justify-center font-bold font-mono">
-                40%
-              </div>
-              <h3 className="text-base font-serif font-bold text-stone-100">
-                2. 40% Micro-Royalty Distribution
-              </h3>
-              <p className="text-xs text-stone-400 leading-relaxed">
-                When works incorporate tagged co-authors, sampled lore, or stylistic literary homages, up to 40% of micro-royalties are automatically routed to attributed creators via Stripe Sandbox and on-chain verification.
-              </p>
-            </div>
-
-            {/* Card 3: 100% Author Copyright */}
+            {/* Card 2 */}
             <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 shadow-lg hover:border-emerald-500/40 transition-all">
               <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-bold font-mono">
-                100%
+                02
               </div>
               <h3 className="text-base font-serif font-bold text-stone-100">
-                3. Full Copyright Certification
+                2. Realm Council & Prose Refinement
               </h3>
               <p className="text-xs text-stone-400 leading-relaxed">
-                For original solo manuscripts, the Originality Meter verifies 100% author voice originality, certifying the work under the H.U.M.A.N. Gold Standard with 100% direct author royalties.
+                Summon specialized master editor agents for sensory enrichment, pacing calibration, dialogue polish, and originality auditing.
+              </p>
+            </div>
+
+            {/* Card 3 */}
+            <div className="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 shadow-lg hover:border-purple-500/40 transition-all">
+              <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/40 flex items-center justify-center font-bold font-mono">
+                03
+              </div>
+              <h3 className="text-base font-serif font-bold text-stone-100">
+                3. Print, Audio & Digital Publishing
+              </h3>
+              <p className="text-xs text-stone-400 leading-relaxed">
+                Generate 300 DPI press-ready cover wraps, synthesized audiobook masters, ePub packages, and custom author storefronts in one click.
               </p>
             </div>
           </div>
@@ -515,15 +494,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-stone-400 pt-2 font-mono">
             <span className="flex items-center space-x-1.5">
               <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span>H.U.M.A.N. Badge Certified</span>
+              <span>Full Manuscript Ownership</span>
             </span>
             <span className="flex items-center space-x-1.5">
               <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span>40% Verified Micro-Royalties</span>
+              <span>KDP 300 DPI Typesetting</span>
             </span>
             <span className="flex items-center space-x-1.5">
               <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Zero Copyleft Locks</span>
+              <span>Neural Audio & Storefront</span>
             </span>
           </div>
         </section>
@@ -535,7 +514,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <Feather className="w-4 h-4 text-amber-400" />
           <span className="font-serif font-bold text-stone-200">TomeCrafter Studio</span>
           <span>•</span>
-          <span className="font-mono text-[#a4c988]">Powered by H.U.M.A.N. Badge</span>
+          <span className="font-mono text-stone-400">Autonomous Author Suite</span>
         </div>
 
         <div className="flex items-center space-x-4">
@@ -547,7 +526,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </button>
           <span>•</span>
           <span className="text-stone-400 font-mono text-[11px]">
-            C2PA Manifest Verified • 40% Royalty Standard
+            Zero Platform Lock-in • 100% Export Freedom
           </span>
         </div>
       </footer>

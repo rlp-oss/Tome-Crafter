@@ -1511,7 +1511,7 @@ Context: "${sceneContext || ""}"
 
 CRITICAL MANDATORY GUARDRAILS FOR DIAGRAMS & CHARTS:
 1. PRESERVE STRUCTURAL LOGIC & FLOW: The visual composition MUST be an authentic, structured diagram (flowchart, split comparison layout, step-by-step pipeline, or interconnected node architecture). DO NOT turn it into a fantasy painting, natural landscape, or abstract portrait.
-2. SPLIT COMPARISON ARCHITECTURE: If comparing current systems / society vs. a proposed initiative (like H.U.M.A.N. Initiative or new paradigm), clearly design a balanced dual-column or two-tier visual comparison with clear contrasting directional flows (e.g. Left side: Legacy Status Quo / Scarcity System; Right side: Future Initiative / Abundance System).
+2. SPLIT COMPARISON ARCHITECTURE: If comparing current systems / society vs. a proposed initiative (like modern sovereign studio or new publishing paradigm), clearly design a balanced dual-column or two-tier visual comparison with clear contrasting directional flows (e.g. Left side: Legacy Status Quo / Scarcity System; Right side: Future Initiative / Abundance System).
 3. CLEAN GRAPHIC PRECISION: Use sleek modern vector aesthetics, crisp geometric cards, luminous connection lines, directional arrows, process milestones, high-contrast dark obsidian background with emerald and cyan luminescence.
 4. ELEGANT MINIMALISM: Avoid cluttered unreadable micro-text; instead focus on bold modular icons, flow arrows, categorized structural blocks, and intuitive visual hierarchy.
 
@@ -1599,30 +1599,30 @@ Your mission is to parse the author's concept, chapter theme, or workflow prompt
 
 USER PROMPT / IDEA:
 """
-${prompt || "Design a workflow chart that shows the current society workflow and a comparison chart of how my system, the H.U.M.A.N Initiative, changes that workflow."}
+${prompt || "Design a workflow chart that shows the legacy publishing workflow and a comparison chart of how an integrated sovereign creator studio transforms that workflow."}
 """
 
 BOOK CONTEXT:
-Title: "${bookContext.title || "The H.U.M.A.N. Initiative"}"
+Title: "${bookContext.title || "The Sovereign Author"}"
 Genre: "${bookContext.genre || "Non-Fiction & Self-Help"}"
 Premise: "${bookContext.premise || ""}"
-Chapter: "${chapterContext.title || "Chapter 1: The Scarcity Operating System"}"
+Chapter: "${chapterContext.title || "Chapter 1: The Publishing Architecture"}"
 
 MANDATORY STRUCTURAL OUTPUT:
 Generate a valid JSON object matching this exact structure:
 {
-  "title": "Clear High-Impact Diagram Title (e.g. Current Society Workflow vs. The H.U.M.A.N. Initiative Transformation)",
+  "title": "Clear High-Impact Diagram Title (e.g. Legacy Publishing vs. Sovereign Author Studio Transformation)",
   "subtitle": "Informative Subtitle describing the systemic evolution",
   "diagramType": "workflow_comparison",
   "summary": "Concise 2-sentence executive summary explaining the fundamental transition and key architectural benefits.",
   "comparisonData": {
-    "leftColumnTitle": "Current Society Workflow (Legacy Extractive Scarcity)",
-    "rightColumnTitle": "H.U.M.A.N. Initiative System (Sovereign Abundance & Equity)",
+    "leftColumnTitle": "Legacy Publishing Model (Extractive Middlemen)",
+    "rightColumnTitle": "Sovereign Creator Studio (Direct Authorship & Equity)",
     "rows": [
       {
         "category": "Core Incentive Engine",
         "currentSystem": "Linear extraction, platform monopoly rents, fragmented labor",
-        "humanSystem": "Regenerative circulation, 50% creator fund pledge, sovereign royalties",
+        "humanSystem": "Direct circulation, automated creator royalties, full copyright retention",
         "impact": "Eliminates platform monopsony; guarantees fair baseline creator equity"
       },
       {
@@ -1634,7 +1634,7 @@ Generate a valid JSON object matching this exact structure:
       {
         "category": "Value Distribution",
         "currentSystem": "Middlemen take 80-90% cut, delayed 90-day royalty accounting",
-        "humanSystem": "Direct reader-to-creator settlement, transparent ledger, mutual fund",
+        "humanSystem": "Direct reader-to-creator settlement, transparent ledger, author-first pricing",
         "impact": "Maximizes net retained value for primary intellectual creators"
       },
       {
@@ -1654,17 +1654,17 @@ Generate a valid JSON object matching this exact structure:
     ],
     "humanFlow": [
       { "step": 1, "title": "Sovereign Inception", "desc": "Cleanroom AI tooling & human author primacy" },
-      { "step": 2, "title": "50% Society Pledge", "desc": "Automated perpetual fund for creator rights" },
+      { "step": 2, "title": "Direct Royalty Engine", "desc": "Automated transparent ledger for creator rights" },
       { "step": 3, "title": "Verified Provenance", "desc": "Grounding citations and zero-hallucination stamping" },
       { "step": 4, "title": "Abundant Circulation", "desc": "Direct reader patronage & sustainable ecosystem" }
     ]
   },
   "keyTakeaways": [
     "Replaces zero-sum scarcity with circular economic abundance",
-    "Pledges 50% of ecosystem value to verified human rights and cleanroom creators",
+    "Empowers creators with 100% direct royalties and cleanroom tooling",
     "Restores cryptographic provenance and authorial sovereignty across all media"
   ],
-  "markdownTable": "| Dimension | Current Society Workflow | H.U.M.A.N. Initiative Workflow | Impact & Transformation |\\n|---|---|---|---|\\n| **Core Engine** | Linear Extraction & Platform Rents | Regenerative Circulation & 50% Pledge | Guarantees Creator Equity |\\n| **Production Pipeline** | Black-box exploitation & hallucination | Cleanroom verification & authentic provenance | Full intellectual integrity |\\n| **Distribution** | 80-90% Intermediary tollbooths | Direct sovereign settlement | Maximum retained creator value |\\n| **Long-Term State** | Creative burnout & cultural slop | Flourishing sovereign ecosystem | Sustainable cultural vitality |"
+  "markdownTable": "| Dimension | Legacy Publishing Model | Sovereign Creator Studio | Impact & Transformation |\\n|---|---|---|---|\\n| **Core Engine** | Linear Extraction & Platform Rents | Direct Circulation & Author Equity | Guarantees Creator Sovereignty |\\n| **Production Pipeline** | Black-box exploitation & hallucination | Cleanroom verification & authentic provenance | Full intellectual integrity |\\n| **Distribution** | 80-90% Intermediary tollbooths | Direct sovereign settlement | Maximum retained creator value |\\n| **Long-Term State** | Creative burnout & cultural slop | Flourishing creator ecosystem | Sustainable cultural vitality |"
 }`;
 
     const response = await generateContentWithRetry({
@@ -1687,18 +1687,18 @@ Generate a valid JSON object matching this exact structure:
     console.warn("Diagram structure fallback:", err);
     // Robust high quality fallback structure
     res.json({
-      title: "Current Society Workflow vs. The H.U.M.A.N. Initiative Transformation",
+      title: "Legacy Publishing vs. Sovereign Creator Studio Transformation",
       subtitle: "Systemic Workflow Evolution & Paradigm Shift",
       diagramType: "workflow_comparison",
-      summary: "A direct comparative analysis demonstrating the transition from linear extractive scarcity to the regenerative, sovereign H.U.M.A.N. Initiative framework.",
+      summary: "A direct comparative analysis demonstrating the transition from linear extractive scarcity to the sovereign author studio framework.",
       comparisonData: {
-        leftColumnTitle: "Current Society Workflow (Legacy Scarcity)",
-        rightColumnTitle: "H.U.M.A.N. Initiative System (Sovereign Abundance)",
+        leftColumnTitle: "Legacy Publishing Model (Legacy Scarcity)",
+        rightColumnTitle: "Sovereign Creator Studio (Sovereign Abundance)",
         rows: [
           {
             category: "1. Core Incentive Engine",
             currentSystem: "Linear extraction, platform monopoly rents, fragmented labor",
-            humanSystem: "Regenerative circulation, 50% creator fund pledge, sovereign royalties",
+            humanSystem: "Direct circulation, 100% creator royalties, sovereign publishing",
             impact: "Eliminates platform monopsony; guarantees fair baseline creator equity",
           },
           {
@@ -1710,7 +1710,7 @@ Generate a valid JSON object matching this exact structure:
           {
             category: "3. Value Distribution",
             currentSystem: "Middlemen take 80-90% cut, delayed 90-day royalty accounting",
-            humanSystem: "Direct reader-to-creator settlement, transparent ledger, mutual fund",
+            humanSystem: "Direct reader-to-creator settlement, transparent ledger",
             impact: "Maximizes net retained value for primary intellectual creators",
           },
           {
@@ -1730,18 +1730,18 @@ Generate a valid JSON object matching this exact structure:
         ],
         humanFlow: [
           { step: 1, title: "Sovereign Inception", desc: "Cleanroom AI tooling & human author primacy" },
-          { step: 2, title: "50% Society Pledge", desc: "Automated perpetual fund for creator rights" },
+          { step: 2, title: "Direct Royalty Engine", desc: "Automated perpetual ledger for creator rights" },
           { step: 3, title: "Verified Provenance", desc: "Grounding citations and zero-hallucination stamping" },
           { step: 4, title: "Abundant Circulation", desc: "Direct reader patronage & sustainable ecosystem" },
         ],
       },
       keyTakeaways: [
         "Replaces zero-sum scarcity with circular economic abundance",
-        "Pledges 50% of ecosystem value to verified human rights and cleanroom creators",
+        "Empowers creators with direct settlement and cleanroom verification",
         "Restores cryptographic provenance and authorial sovereignty across all media",
       ],
       markdownTable:
-        "| Dimension | Current Society Workflow | H.U.M.A.N. Initiative Workflow | Impact & Transformation |\n|---|---|---|---|\n| **Core Engine** | Linear Extraction & Platform Rents | Regenerative Circulation & 50% Pledge | Guarantees Creator Equity |\n| **Production Pipeline** | Black-box exploitation & hallucination | Cleanroom verification & authentic provenance | Full intellectual integrity |\n| **Distribution** | 80-90% Intermediary tollbooths | Direct sovereign settlement | Maximum retained creator value |\n| **Long-Term State** | Creative burnout & cultural slop | Flourishing sovereign ecosystem | Sustainable cultural vitality |",
+        "| Dimension | Legacy Publishing Model | Sovereign Creator Studio | Impact & Transformation |\n|---|---|---|---|\n| **Core Engine** | Linear Extraction & Platform Rents | Direct Circulation & Full Royalties | Guarantees Creator Equity |\n| **Production Pipeline** | Black-box exploitation & hallucination | Cleanroom verification & authentic provenance | Full intellectual integrity |\n| **Distribution** | 80-90% Intermediary tollbooths | Direct sovereign settlement | Maximum retained creator value |\n| **Long-Term State** | Creative burnout & cultural slop | Flourishing creator ecosystem | Sustainable cultural vitality |",
     });
   }
 });
@@ -1784,7 +1784,7 @@ Output the cleaned, beautifully formatted text directly.`;
   }
 });
 
-// In-Memory transaction ledger for H.U.M.A.N. micro-royalties
+// In-Memory transaction ledger for author micro-royalties
 const microRoyaltyLedger: any[] = [
   {
     id: "tx-init-100",
@@ -1797,7 +1797,7 @@ const microRoyaltyLedger: any[] = [
     originalityScore: 100,
     status: "Completed (Direct Author Allocation)",
     txHash: "TX-AUTH-001",
-    badgeCertificationId: "HUMAN-CERT-100-VALERIA",
+    badgeCertificationId: "CERT-100-VALERIA",
   },
   {
     id: "tx-clarke-01",
@@ -1810,7 +1810,7 @@ const microRoyaltyLedger: any[] = [
     originalityScore: 85,
     status: "Completed (Attribution Share)",
     txHash: "TX-ATTRIB-001",
-    badgeCertificationId: "HUMAN-ETHIC-CLARKE-01",
+    badgeCertificationId: "ETHIC-CLARKE-01",
   },
   {
     id: "tx-vance-01",
@@ -1823,12 +1823,12 @@ const microRoyaltyLedger: any[] = [
     originalityScore: 85,
     status: "Completed (Attribution Share)",
     txHash: "TX-ATTRIB-002",
-    badgeCertificationId: "HUMAN-ETHIC-VANCE-02",
+    badgeCertificationId: "ETHIC-VANCE-02",
   },
 ];
 
 /**
- * Audit Originality Meter & Human Ethical Attribution
+ * Audit Originality Meter & Author Attribution
  * Evaluates manuscript text, calculates originality score (0-100%),
  * analyzes tagged authors and stylistic influences, and assigns copyright tracking.
  */
@@ -1879,14 +1879,14 @@ app.post("/api/royalties/audit-originality", async (req, res) => {
           referencedTextPercent: is100 ? 0 : Math.round((100 - score) * 0.3),
         },
         analysisNotes: is100
-          ? "100% Originality Verified. Distinctive prose voice, unique story elements, zero uncredited borrowings. Author holds 100% exclusive copyright and full H.U.M.A.N. Badge cleanroom royalty entitlement."
+          ? "100% Originality Verified. Distinctive prose voice, unique story elements, zero uncredited borrowings. Author holds 100% exclusive copyright."
           : `Audit complete with ${score}% primary originality. ${(100 - score)}% is allocated to tagged author names and literary references, with automated micro-royalty routing enabled.`,
         lastAuditedAt: new Date().toISOString(),
       });
     }
 
     // Run semantic AI audit if text provided
-    const prompt = `Act as the Chief Forensic Literary Auditor and H.U.M.A.N. Cleanroom Verification Officer.
+    const prompt = `Act as the Chief Forensic Literary Auditor and Cleanroom Provenance Verification Officer.
 Evaluate the following book manuscript excerpt for originality, stylistic uniqueness, and external author influences:
 
 Book: "${title}" by ${author}
@@ -1973,8 +1973,8 @@ Return ONLY valid JSON matching this schema:
       analysisNotes:
         auditParsed?.analysisNotes ||
         (is100
-          ? "100% Originality Verified. High lexical diversity, authentic human author voice, zero uncredited homages. Certified for 100% direct royalties."
-          : `Assessed at ${score}% primary originality. ${100 - score}% allocated to tagged author names with micro-royalties routed via H.U.M.A.N. Badge.`),
+          ? "100% Originality Verified. High lexical diversity, authentic author voice, zero uncredited homages. Certified for 100% direct royalties."
+          : `Assessed at ${score}% primary originality. ${100 - score}% allocated to tagged author names with micro-royalties routed via cleanroom vault.`),
       lastAuditedAt: new Date().toISOString(),
     };
 
@@ -1986,7 +1986,7 @@ Return ONLY valid JSON matching this schema:
 });
 
 /**
- * Submit Micro-Royalties through H.U.M.A.N. Badge & Stripe Sandbox
+ * Submit Micro-Royalties through Cleanroom Vault & Stripe Sandbox
  * Dispatches payouts to tagged author accounts (or author direct if 100%)
  */
 app.post("/api/royalties/submit-micro-royalties", async (req, res) => {
@@ -2000,7 +2000,7 @@ app.post("/api/royalties/submit-micro-royalties", async (req, res) => {
     } = req.body;
 
     // SECURE INTEGRATION NOTE:
-    // In production, initialize Stripe using process.env.STRIPE_SECRET_KEY and process.env.HUMAN_BADGE_VAULT_KEY.
+    // In production, initialize Stripe using process.env.STRIPE_SECRET_KEY.
     // Example:
     // const stripeKey = process.env.STRIPE_SECRET_KEY;
     // const stripe = stripeKey ? new Stripe(stripeKey) : null;
@@ -2022,8 +2022,8 @@ app.post("/api/royalties/submit-micro-royalties", async (req, res) => {
         bookTitle,
         originalityScore: 100,
         status: isStripeConfigured ? "Completed (Stripe Live)" : "Logged to Creator Ledger",
-        txHash: `TX-HUMAN-AUTH-${Date.now().toString().slice(-6)}`,
-        badgeCertificationId: `HUMAN-CERT-100-${authorName.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`,
+        txHash: `TX-AUTH-${Date.now().toString().slice(-6)}`,
+        badgeCertificationId: `CERT-100-${authorName.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`,
       };
       newTransactions.push(tx);
       microRoyaltyLedger.unshift(tx);
@@ -2041,8 +2041,8 @@ app.post("/api/royalties/submit-micro-royalties", async (req, res) => {
         bookTitle,
         originalityScore,
         status: isStripeConfigured ? "Completed (Stripe Live)" : "Logged to Creator Ledger",
-        txHash: `TX-HUMAN-SPLIT-${Date.now().toString().slice(-6)}`,
-        badgeCertificationId: `HUMAN-SPLIT-AUTH-${Date.now().toString().slice(-4)}`,
+        txHash: `TX-SPLIT-${Date.now().toString().slice(-6)}`,
+        badgeCertificationId: `SPLIT-AUTH-${Date.now().toString().slice(-4)}`,
       };
       newTransactions.push(authorTx);
       microRoyaltyLedger.unshift(authorTx);
@@ -2066,8 +2066,8 @@ app.post("/api/royalties/submit-micro-royalties", async (req, res) => {
           bookTitle,
           originalityScore,
           status: isStripeConfigured ? "Completed (Stripe Live)" : "Logged to Creator Ledger",
-          txHash: `TX-HUMAN-ATTRIB-${Date.now().toString().slice(-6)}`,
-          badgeCertificationId: `HUMAN-ETHIC-TAGGED-${Date.now().toString().slice(-4)}`,
+          txHash: `TX-ATTRIB-${Date.now().toString().slice(-6)}`,
+          badgeCertificationId: `ETHIC-TAGGED-${Date.now().toString().slice(-4)}`,
         };
         newTransactions.push(tx);
         microRoyaltyLedger.unshift(tx);
@@ -2077,8 +2077,8 @@ app.post("/api/royalties/submit-micro-royalties", async (req, res) => {
     res.json({
       success: true,
       message: is100
-        ? `Successfully submitted 100% direct royalty ($${totalPoolAmount}) to primary author ${authorName} under H.U.M.A.N. Badge Gold Certificate.`
-        : `Successfully routed $${totalPoolAmount} micro-royalties across ${newTransactions.length} recipients (${originalityScore}% author, ${100 - originalityScore}% tagged authors) via H.U.M.A.N. Badge cleanroom vault.`,
+        ? `Successfully submitted 100% direct royalty ($${totalPoolAmount}) to primary author ${authorName} under Gold Provenance Certificate.`
+        : `Successfully routed $${totalPoolAmount} micro-royalties across ${newTransactions.length} recipients (${originalityScore}% author, ${100 - originalityScore}% tagged authors) via cleanroom provenance vault.`,
       transactions: newTransactions,
       c2paProofHash: `0x${Math.random().toString(16).slice(2, 14)}`,
     });
@@ -2526,7 +2526,7 @@ app.post("/api/agents/generate-reel-image", async (req, res) => {
 });
 
 // ==========================================
-// The H.U.M.A.N Initiative & Ecosystem Beta Tester Registry Backend
+// Ecosystem Beta Tester Registry Backend
 // Ecosystem Apps: TomeCrafter, ForgeOS, RLM Pro Studio, RL Easy Flow
 // Stripe Connect Fund: 50% Subscription Revenue Allocation
 // ==========================================
@@ -2582,7 +2582,7 @@ const betaTestersStore: any[] = [
     stripeCustomerId: null,
     addedAt: new Date(Date.now() - 3600000 * 96).toISOString(),
     lastActive: new Date().toISOString(),
-    notes: "Lead Creator, Studio Architect & H.U.M.A.N Initiative Founder.",
+    notes: "Lead Creator & Studio Architect.",
   },
 ];
 
@@ -2641,11 +2641,11 @@ const broadcastMessagesStore: any[] = [
   {
     id: "bc-001",
     app: "All Apps",
-    subject: "The H.U.M.A.N Initiative Wave 1: 50% Stripe Connect Fund & Ecosystem Live",
-    content: "Welcome beta testers! The H.U.M.A.N Initiative ecosystem is live across TomeCrafter, ForgeOS, RLM Pro Studio, and RL Easy Flow, with automated 50% subscription routing to the verified Creator Fund.",
+    subject: "Ecosystem Wave 1: 50% Stripe Connect Fund & Ecosystem Live",
+    content: "Welcome beta testers! The ecosystem is live across TomeCrafter, ForgeOS, RLM Pro Studio, and RL Easy Flow, with automated 50% subscription routing to the verified Creator Fund.",
     sentAt: new Date(Date.now() - 3600000 * 20).toISOString(),
     recipientCount: 4,
-    adminSender: "The H.U.M.A.N Initiative Admin",
+    adminSender: "Ecosystem Admin",
   },
 ];
 
@@ -2753,8 +2753,8 @@ app.post("/api/testers/onboard", async (req, res) => {
 
     const emailTemplate = {
       to: newTester.email,
-      subject: `Welcome to The H.U.M.A.N Initiative Beta: Access Granted to ${app_access_list.join(", ")}`,
-      previewSnippet: `Hi ${newTester.name}, your beta access is active under The H.U.M.A.N Initiative (50% subscription proceeds assigned to the Creator Fund)...`,
+      subject: `Welcome to the Ecosystem Beta: Access Granted to ${app_access_list.join(", ")}`,
+      previewSnippet: `Hi ${newTester.name}, your beta access is active (50% subscription proceeds assigned to the Creator Fund)...`,
       sentAt: new Date().toISOString(),
       status: "Dispatched (Simulated SMTP)",
     };
@@ -3051,7 +3051,7 @@ app.post("/api/store/ai-generate-product", async (req, res) => {
   try {
     const { category, title, genre, bookPremise, targetPrice } = req.body;
 
-    const systemInstruction = `You are the Realm Master of Merchandising & Book Commerce for The H.U.M.A.N Initiative.
+    const systemInstruction = `You are the Realm Master of Merchandising & Book Commerce for the Creator Studio.
 You specialize in writing high-converting, evocative, premium product copy for author book stores, signed collector's editions, apparel, mugs, art prints, enamel pins, and digital bundles.
 Always highlight heirloom craftsmanship, sensory appeal, limited edition exclusivity, and the 50% Creator Fund guarantee.
 
@@ -3148,7 +3148,7 @@ app.post("/api/store/connect/onboard", async (req, res) => {
       fundSplitPercent: 50,
       requiresEnvironmentKey: "STRIPE_SECRET_KEY",
       message: configuredAccountId
-        ? `Connected to configured Stripe account (${configuredAccountId}) with 50% H.U.M.A.N. Creator Fund split.`
+        ? `Connected to configured Stripe account (${configuredAccountId}) with 50% Creator Fund split.`
         : "Stripe Connect is ready for activation. Set STRIPE_SECRET_KEY in environment to generate live onboarding links.",
     });
   } catch (error: any) {
@@ -3170,7 +3170,7 @@ app.post("/api/store/create-checkout-session", async (req, res) => {
     const shipping = subtotal >= 50 ? 0 : 4.99;
     const tax = +(subtotal * 0.08).toFixed(2);
     const total = +(subtotal + shipping + tax).toFixed(2);
-    const fundAllocation = +(total * 0.5).toFixed(2); // 50% to H.U.M.A.N. Fund
+    const fundAllocation = +(total * 0.5).toFixed(2); // 50% to Creator Fund
 
     const orderNumber = `TC-${Date.now().toString().slice(-6)}`;
     const stripe = getStripe();
@@ -3339,7 +3339,7 @@ app.post("/api/subscription/update-plan", async (req, res) => {
       totalMonthlyChargeUsd: totalMonthly,
       fundContributionMonthlyUsd: fundSplitMonthly,
       status: "active",
-      message: `Plan updated successfully! Total: $${totalMonthly}/mo. 50% ($${fundSplitMonthly}/mo) allocated to the H.U.M.A.N. Creator Fund.`,
+      message: `Plan updated successfully! Total: $${totalMonthly}/mo. 50% ($${fundSplitMonthly}/mo) allocated to the Creator Fund.`,
     });
   } catch (error: any) {
     console.error("Subscription update error:", error);
